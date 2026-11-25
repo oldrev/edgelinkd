@@ -293,7 +293,10 @@ impl FunctionNode {
             link_event_id: AtomicU64::new(1),
             output_count: function_config.output_count.max(1),
             user_script: user_script.as_bytes().to_vec(),
-            script_timeout_ms: function_config.timeout.map(|seconds| (seconds * 1000.0).round() as u64),
+            script_timeout_ms: function_config
+                .timeout
+                .filter(|seconds| *seconds > 0.0)
+                .map(|seconds| (seconds * 1000.0).round() as u64),
             script_deadline_ms: Arc::new(AtomicU64::new(u64::MAX)),
         };
         Ok(Box::new(node))
