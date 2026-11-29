@@ -86,14 +86,11 @@ pub async fn post_flows(
     Extension(state): Extension<Arc<WebState>>,
     payload: String,
 ) -> Result<Json<Value>, StatusCode> {
-    log::debug!("Received raw POST payload: {payload}");
-
     // Try to parse the payload
     let parsed_payload: FlowsPayload = match serde_json::from_str(&payload) {
         Ok(p) => p,
         Err(e) => {
             log::error!("Failed to parse flows payload: {e}");
-            log::error!("Raw payload was: {payload}");
             return Err(StatusCode::BAD_REQUEST);
         }
     };
@@ -101,7 +98,6 @@ pub async fn post_flows(
     // TODO: Check/validate rev field - appears to be SHA256 hash but algorithm unknown
     log::debug!("Received deployment request with rev: {:?}", parsed_payload.rev);
     log::debug!("Received deployment request with {} flows", parsed_payload.flows.len());
-    log::debug!("Full payload: {parsed_payload:?}");
 
     // Save flows to file if path is available
     let flows_path_guard = state.flows_file_path.read().await;
