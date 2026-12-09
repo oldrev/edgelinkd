@@ -642,3 +642,72 @@ async fn test_should_check_if_input_is_indeed_false() {
     assert_eq!(msgs.len(), 1);
     assert_eq!(msgs[0]["payload"], false.into());
 }
+
+#[test]
+fn typed_boolean_comparisons() {
+    let rules = SwitchNode::evalauate_rules(&json!([
+        {"t":"eq", "vt":"bool", "v":"false"},
+        {"t":"btwn", "vt":"bool", "v":false, "v2t":"bool", "v2":"true"}
+    ]))
+    .unwrap();
+    let RedPropertyValue::Constant(low) = &rules[0].value else { panic!("expected constant") };
+    let RedPropertyValue::Constant(high) = &rules[1].value2 else { panic!("expected constant") };
+    assert_eq!(low.as_bool(), Some(false));
+    assert_eq!(high.as_bool(), Some(true));
+    for (input, eq, between) in [
+        (json!(false), true, true),
+        (json!(0), true, true),
+        (json!(""), true, true),
+        (json!("0"), true, true),
+        (json!(true), false, true),
+        (json!("false"), false, false),
+        (json!(null), false, true),
+        (json!(2), false, false),
+    ] {
+        let a: Variant = serde_json::from_value(input).unwrap();
+        assert_eq!(rules[0].operator.apply(&a, low, high, false, &[]).unwrap(), eq);
+        assert_eq!(rules[1].operator.apply(&a, low, high, false, &[]).unwrap(), between);
+    }
+}
+
+#[test]
+fn scalar_comparisons_follow_js_number_conversion() {
+    let n = Variant::from(1_i64);
+    for text in ["1", " 1 ", "0x1", "1.0", "1e0"] {
+        let s = Variant::from(text);
+        assert!(equal_rule_values(&n, &s));
+        assert!(equal_rule_values(&s, &n));
+    }
+    assert!(!equal_rule_values(&Variant::Null, &Variant::from(0_i64)));
+    assert_eq!(compare_rule_values(&Variant::Null, &Variant::from("0")), Some(Ordering::Equal));
+    assert_eq!(compare_rule_values(&Variant::from("missing"), &n), None);
+    assert_eq!(compare_rule_values(&Variant::from("10"), &Variant::from("2")), Some(Ordering::Less));
+}
+
+#[test]
+fn bigint_thresholds_preserve_the_word_and_operand_order() {
+    for shift in 0..64 {
+        for value in [(1_u64 << shift).saturating_sub(1), 1_u64 << shift, (1_u64 << shift) + 1, u64::MAX] {
+            let word = Variant::BigInt(value.into());
+            let integer = i128::from(value);
+            for bound in [value as f64, (1_u64 << shift) as f64, -0.5, 1.5] {
+                let n = Variant::from(bound);
+                let expected = integer.cmp(&(bound as i128)).then_with(|| {
+                    if bound.fract() > 0.0 {
+                        Ordering::Less
+                    } else if bound.fract() < 0.0 {
+                        Ordering::Greater
+                    } else {
+                        Ordering::Equal
+                    }
+                });
+                assert_eq!(compare_rule_values(&word, &n), Some(expected));
+                assert_eq!(compare_rule_values(&n, &word), Some(expected.reverse()));
+                assert_eq!(equal_rule_values(&word, &n), expected.is_eq());
+            }
+            assert!(equal_rule_values(&word, &Variant::from(format!("0x{value:x}"))));
+            assert!(!equal_rule_values(&word, &Variant::from("1.5")));
+        }
+    }
+    assert_eq!(compare_rule_values(&Variant::BigInt(2_u64.into()), &Variant::from(1_i64)), Some(Ordering::Greater));
+}
