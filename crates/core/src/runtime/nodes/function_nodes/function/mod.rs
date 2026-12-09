@@ -406,8 +406,11 @@ impl FunctionNode {
                     self.publish_node_log("ERROR", "function.error.non-message-returned".to_owned());
                     return Ok(items);
                 }
-                let item = (0, Msg::from_js(ctx, js_result)?);
-                items.push(item);
+                let mut msg = Msg::from_js(ctx, js_result)?;
+                if let Some(id) = origin_msg_id {
+                    msg.set_id(id);
+                }
+                items.push((0, msg));
             }
 
             js::Type::Null => {
