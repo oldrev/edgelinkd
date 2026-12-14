@@ -5,7 +5,7 @@
       "name": "master",
       "ref": "master",
       "commit": "df180063ec1f38947115993fddf0fd32bff22496",
-      "generated_at": "2026-12-07T11:14:47.530828Z",
+      "generated_at": "2026-12-14T17:05:31.461957Z",
       "url": "reports/master.json",
       "totals": {
         "covered": 1606,
