@@ -60,7 +60,7 @@ pub fn start_delay(enabled: bool, value: &Value) -> Result<Option<Duration>> {
             if seconds == 0 { DEFAULT_START_DELAY_TIME } else { seconds }
         }
     };
-    Ok(Some(Duration::from_millis(seconds * 1000)))
+    Ok(Some(Duration::from_secs(seconds)))
 }
 
 /// A BSON-ObjectId-shaped message id (`node-red-contrib-modbus` uses a 24-hex ObjectId to
@@ -70,7 +70,7 @@ pub fn new_message_id() -> String {
     let nanos =
         SystemTime::now().duration_since(UNIX_EPOCH).map(|duration| duration.as_nanos() as u64).unwrap_or_default();
     let counter = MESSAGE_ID_COUNTER.fetch_add(1, Ordering::Relaxed);
-    format!("{:016x}{:08x}", nanos ^ counter.rotate_left(17), counter)
+    format!("{:016x}{:08x}", nanos ^ counter.rotate_left(17), counter as u32)
 }
 
 /// Parse a non-negative integer that the editor may store as a JSON number or a string.

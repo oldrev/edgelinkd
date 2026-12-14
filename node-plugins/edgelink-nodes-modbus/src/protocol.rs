@@ -15,6 +15,9 @@ use std::fmt;
 use edgelink_core::{EdgelinkError, Result};
 use tokio::io::{AsyncRead, AsyncReadExt};
 
+/// Largest PDU a Modbus TCP frame may carry (MBAP length 254 = unit id + 253 PDU bytes).
+pub const MAX_PDU_LEN: usize = 253;
+
 /// Maximum number of bit values a single FC1/FC2 read may request (Modbus spec).
 pub const MAX_READ_BITS: u16 = 2000;
 /// Maximum number of registers a single FC3/FC4 read may request (Modbus spec).
@@ -117,18 +120,21 @@ impl Request {
         }
     }
 
-    /// Number of values the response carries (1 for single writes).
+    /// Number of values the response carries (1 for single writes). A multiple write with more
+    /// values than a `u16` can count saturates to `u16::MAX`, which `validate_quantity` rejects.
     pub fn quantity(&self) -> u16 {
         match self {
             Request::Read { quantity, .. } => *quantity,
             Request::WriteSingleCoil { .. } | Request::WriteSingleRegister { .. } => 1,
-            Request::WriteMultipleCoils { values, .. } => values.len() as u16,
-            Request::WriteMultipleRegisters { values, .. } => values.len() as u16,
+            Request::WriteMultipleCoils { values, .. } => u16::try_from(values.len()).unwrap_or(u16::MAX),
+            Request::WriteMultipleRegisters { values, .. } => u16::try_from(values.len()).unwrap_or(u16::MAX),
         }
     }
 
     /// Encode the PDU, validating the Modbus address/quantity limits first.
     pub fn to_pdu(&self) -> Result<Vec<u8>> {
+        // Multiple writes are checked against their own limit here, so the `as` casts below
+        // cannot truncate: at most 1968 coils (246 bytes) or 123 registers (246 bytes).
         validate_quantity(self.function(), self.quantity())?;
         let mut pdu = Vec::with_capacity(16);
         pdu.push(self.function().as_u8());
@@ -286,23 +292,44 @@ pub fn build_frame(transaction_id: u16, unit_id: u8, pdu: &[u8]) -> Vec<u8> {
     frame
 }
 
-/// Read one complete MBAP frame and return `(transaction_id, unit_id, pdu)`.
-pub async fn read_frame<R: AsyncRead + Unpin>(reader: &mut R) -> Result<(u16, u8, Vec<u8>)> {
-    let mut header = [0u8; 7];
-    reader.read_exact(&mut header).await?;
-    let transaction_id = u16::from_be_bytes([header[0], header[1]]);
-    let protocol_id = u16::from_be_bytes([header[2], header[3]]);
-    let length = u16::from_be_bytes([header[4], header[5]]) as usize;
-    let unit_id = header[6];
+/// Take one complete MBAP frame off the front of `buffer`, returning
+/// `(transaction_id, unit_id, pdu)`, or `None` when the buffer does not hold a whole frame yet.
+pub fn take_frame(buffer: &mut Vec<u8>) -> Result<Option<(u16, u8, Vec<u8>)>> {
+    if buffer.len() < 7 {
+        return Ok(None);
+    }
+    let transaction_id = u16::from_be_bytes([buffer[0], buffer[1]]);
+    let protocol_id = u16::from_be_bytes([buffer[2], buffer[3]]);
+    let length = u16::from_be_bytes([buffer[4], buffer[5]]) as usize;
+    let unit_id = buffer[6];
     if protocol_id != 0 {
         return Err(protocol_error(format!("Modbus TCP protocol id {protocol_id} is not 0")));
     }
-    if !(2..=254).contains(&length) {
+    if !(2..=MAX_PDU_LEN + 1).contains(&length) {
         return Err(protocol_error(format!("Modbus TCP frame length {length} is out of range")));
     }
-    let mut pdu = vec![0u8; length - 1];
-    reader.read_exact(&mut pdu).await?;
-    Ok((transaction_id, unit_id, pdu))
+    if buffer.len() < 6 + length {
+        return Ok(None);
+    }
+    let pdu = buffer[7..6 + length].to_vec();
+    buffer.drain(..6 + length);
+    Ok(Some((transaction_id, unit_id, pdu)))
+}
+
+/// Read one complete MBAP frame and return `(transaction_id, unit_id, pdu)`.
+///
+/// Bytes are accumulated in `buffer`, which belongs to the connection and outlives this call.
+/// Each read is cancel safe, so a timeout that drops this future part-way through a frame loses
+/// nothing: the partial frame stays in `buffer` and is completed by the next call.
+pub async fn read_frame<R: AsyncRead + Unpin>(reader: &mut R, buffer: &mut Vec<u8>) -> Result<(u16, u8, Vec<u8>)> {
+    loop {
+        if let Some(frame) = take_frame(buffer)? {
+            return Ok(frame);
+        }
+        if reader.read_buf(buffer).await? == 0 {
+            return Err(std::io::Error::from(std::io::ErrorKind::UnexpectedEof).into());
+        }
+    }
 }
 
 fn protocol_error(message: impl Into<String>) -> anyhow::Error {
@@ -419,8 +446,10 @@ mod tests {
     async fn test_read_frame() {
         let frame = build_frame(9, 1, &[3, 2, 0, 1]);
         let mut reader = &frame[..];
-        let (transaction_id, unit_id, pdu) = read_frame(&mut reader).await.unwrap();
+        let mut buffer = Vec::new();
+        let (transaction_id, unit_id, pdu) = read_frame(&mut reader, &mut buffer).await.unwrap();
         assert_eq!((transaction_id, unit_id, pdu), (9, 1, vec![3, 2, 0, 1]));
+        assert!(buffer.is_empty());
     }
 
     #[tokio::test]
@@ -428,6 +457,28 @@ mod tests {
         let mut frame = build_frame(9, 1, &[3, 2, 0, 1]);
         frame[2] = 1;
         let mut reader = &frame[..];
-        assert!(read_frame(&mut reader).await.is_err());
+        assert!(read_frame(&mut reader, &mut Vec::new()).await.is_err());
+    }
+
+    #[test]
+    fn test_take_frame_keeps_partial_and_following_frames() {
+        let mut buffer = build_frame(1, 1, &[6, 0, 4, 0, 1]);
+        buffer.extend_from_slice(&build_frame(2, 1, &[3, 2, 0, 7])[..5]);
+        assert_eq!(take_frame(&mut buffer).unwrap(), Some((1, 1, vec![6, 0, 4, 0, 1])));
+        // the second frame is incomplete: nothing is consumed until the rest arrives
+        assert_eq!(take_frame(&mut buffer).unwrap(), None);
+        assert_eq!(buffer.len(), 5);
+        buffer.extend_from_slice(&build_frame(2, 1, &[3, 2, 0, 7])[5..]);
+        assert_eq!(take_frame(&mut buffer).unwrap(), Some((2, 1, vec![3, 2, 0, 7])));
+        assert!(buffer.is_empty());
+    }
+
+    #[test]
+    fn test_oversized_multiple_write_is_rejected() {
+        // 65_537 values would wrap to a quantity of 1 with an `as u16` cast
+        let request = Request::WriteMultipleRegisters { address: 0, values: vec![0; 65_537] };
+        assert!(request.to_pdu().is_err());
+        let request = Request::WriteMultipleCoils { address: 0, values: vec![true; 65_537] };
+        assert!(request.to_pdu().is_err());
     }
 }

@@ -87,6 +87,53 @@ def _inject(node_name, payload):
     return [{"nid": red_id(node_name), "msg": {"payload": payload}}]
 
 
+def _response_status_flow(port, *, quantity, register_show_max, response_port):
+    """A getter feeding `modbus-response` on `response_port`, with the response node's status
+    as the completion signal: a `status` node scoped to it, filtered past the initial
+    `active`, ends the run only once the response node has set the status under test."""
+    getter_wires = [[], []]
+    getter_wires[response_port] = [red_id("response")]
+    return [
+        {"id": red_id("tab"), "type": "tab"},
+        _client(port),
+        {
+            "id": red_id("getter"),
+            "type": "modbus-getter",
+            "z": red_id("tab"),
+            "server": red_id("client"),
+            "dataType": "HoldingRegister",
+            "adr": "0",
+            "quantity": quantity,
+            "wires": getter_wires,
+        },
+        {
+            "id": red_id("response"),
+            "type": "modbus-response",
+            "z": red_id("tab"),
+            "registerShowMax": register_show_max,
+        },
+        {
+            "id": red_id("status"),
+            "type": "status",
+            "z": red_id("tab"),
+            "scope": [red_id("response")],
+            "wires": [[red_id("switch")]],
+        },
+        {
+            "id": red_id("switch"),
+            "type": "switch",
+            "z": red_id("tab"),
+            "property": "status.text",
+            "propertyType": "msg",
+            "rules": [{"t": "neq", "v": "active", "vt": "str"}],
+            "checkall": "true",
+            "outputs": 1,
+            "wires": [[red_id("out1")]],
+        },
+        {"id": red_id("out1"), "type": "test-once", "z": red_id("tab")},
+    ]
+
+
 @pytest.mark.describe("modbus TCP client nodes")
 class TestModbusNodes:
     @pytest.mark.asyncio
@@ -314,28 +361,13 @@ class TestModbusNodes:
     async def test_0014(self):
         async with ModbusTestServer() as server:
             server.holding.update({(1, 0): 5, (1, 1): 6})
-            flows = [
-                {"id": red_id("tab"), "type": "tab"},
-                _client(server.port),
-                {
-                    "id": red_id("getter"),
-                    "type": "modbus-getter",
-                    "z": red_id("tab"),
-                    "server": red_id("client"),
-                    "dataType": "HoldingRegister",
-                    "adr": "0",
-                    "quantity": "2",
-                    "wires": [[red_id("response")], [red_id("out2")]],
-                },
-                {"id": red_id("response"), "type": "modbus-response", "z": red_id("tab"), "registerShowMax": 20},
-                {"id": red_id("out2"), "type": "test-once", "z": red_id("tab")},
-            ]
-            # The raw output gives the test a completion signal; modbus-response has no outputs.
-            await run_flow_with_msgs_ntimes(flows, _inject("getter", "go"), 1, injectee_node_id=red_id("getter"))
+            flows = _response_status_flow(server.port, quantity="2", register_show_max=20, response_port=0)
+            msgs = await run_flow_with_msgs_ntimes(
+                flows, _inject("getter", "go"), 1, injectee_node_id=red_id("getter")
+            )
 
-        statuses = take_status_messages()
-        response_statuses = [entry for entry in statuses if entry["sender_id"] == red_id("response")]
-        assert any(status["status"]["text"] == "[5,6]" for status in response_statuses), response_statuses
+        assert msgs[0]["status"]["text"] == "[5,6]"
+        assert msgs[0]["status"]["source"]["id"] == red_id("response")
 
     @pytest.mark.asyncio
     @pytest.mark.it("should refuse the serial transport at deploy time")
@@ -402,29 +434,13 @@ class TestModbusNodes:
     async def test_0021(self):
         async with ModbusTestServer() as server:
             server.holding.update({(1, 0): 5, (1, 1): 6})
-            flows = [
-                {"id": red_id("tab"), "type": "tab"},
-                _client(server.port),
-                {
-                    "id": red_id("getter"),
-                    "type": "modbus-getter",
-                    "z": red_id("tab"),
-                    "server": red_id("client"),
-                    "dataType": "HoldingRegister",
-                    "adr": "0",
-                    "quantity": "2",
-                    "wires": [[red_id("out1")], [red_id("response")]],
-                },
-                {"id": red_id("response"), "type": "modbus-response", "z": red_id("tab"), "registerShowMax": 1},
-                {"id": red_id("out1"), "type": "test-once", "z": red_id("tab")},
-            ]
-            await run_flow_with_msgs_ntimes(flows, _inject("getter", "go"), 1, injectee_node_id=red_id("getter"))
+            flows = _response_status_flow(server.port, quantity="2", register_show_max=1, response_port=1)
+            msgs = await run_flow_with_msgs_ntimes(
+                flows, _inject("getter", "go"), 1, injectee_node_id=red_id("getter")
+            )
 
-        statuses = take_status_messages()
-        response_statuses = [entry for entry in statuses if entry["sender_id"] == red_id("response")]
-        assert any(
-            status["status"]["text"] == "active got length: 2" for status in response_statuses
-        ), response_statuses
+        assert msgs[0]["status"]["text"] == "active got length: 2"
+        assert msgs[0]["status"]["source"]["id"] == red_id("response")
 
     @pytest.mark.asyncio
     @pytest.mark.it("should not require a quantity for single-register writes")
@@ -439,3 +455,139 @@ class TestModbusNodes:
 
         assert server.holding[(1, 2)] == 77
         assert _pick(msgs, "responseBuffer")["payload"]["quantity"] == ""
+
+    @pytest.mark.asyncio
+    @pytest.mark.it("should discard a late response after a timeout and keep the connection")
+    async def test_0023(self):
+        async with ModbusTestServer() as server:
+            server.holding[(1, 0)] = 9
+            # The first answer arrives after the client gave up on it; with reconnectOnTimeout
+            # off it is still in the socket when the second request is sent.
+            # Late by 1.5x the client timeout: past the first request's deadline, well inside the
+            # second's (it starts when the first times out).
+            server.delay_once[3] = 0.6
+            flows = _getter_flow(
+                server.port,
+                emptyMsgOnFail=True,
+                wires=[[red_id("out1")], []],
+                client={"clientTimeout": 400, "reconnectOnTimeout": False},
+            )
+            msgs = await run_flow_with_msgs_ntimes(
+                flows,
+                [
+                    {"nid": red_id("getter"), "msg": {"payload": "first"}},
+                    {"nid": red_id("getter"), "msg": {"payload": "second"}},
+                ],
+                2,
+                injectee_node_id=red_id("getter"),
+            )
+
+            assert msgs[0]["payload"] == ""
+            assert "Timed out" in msgs[0]["error"]["message"]
+            assert msgs[1]["payload"] == [9]
+            assert server.connections == 1
+
+    @pytest.mark.asyncio
+    @pytest.mark.it("should not lose framing when a timeout lands in the middle of a response")
+    async def test_0024(self):
+        async with ModbusTestServer() as server:
+            server.holding[(1, 0)] = 9
+            # Half of the first answer arrives before the timeout, the rest after it.
+            # Late by 1.5x the client timeout: past the first request's deadline, well inside the
+            # second's (it starts when the first times out).
+            server.split_once[3] = 0.6
+            flows = _getter_flow(
+                server.port,
+                emptyMsgOnFail=True,
+                wires=[[red_id("out1")], []],
+                client={"clientTimeout": 400, "reconnectOnTimeout": False},
+            )
+            msgs = await run_flow_with_msgs_ntimes(
+                flows,
+                [
+                    {"nid": red_id("getter"), "msg": {"payload": "first"}},
+                    {"nid": red_id("getter"), "msg": {"payload": "second"}},
+                ],
+                2,
+                injectee_node_id=red_id("getter"),
+            )
+
+            assert msgs[0]["payload"] == ""
+            assert msgs[1]["payload"] == [9]
+            assert server.connections == 1
+
+    @pytest.mark.asyncio
+    @pytest.mark.it("should wait for the answer to a unit id 0 write and keep the connection in step")
+    async def test_0025(self):
+        async with ModbusTestServer() as server:
+            server.holding[(0, 3)] = 5
+            flows = [{"id": red_id("tab"), "type": "tab", "label": "modbus"}, _client(server.port, unit_id=0)]
+            flows.append(
+                {
+                    "id": red_id("write"),
+                    "type": "modbus-write",
+                    "z": red_id("tab"),
+                    "server": red_id("client"),
+                    "dataType": "HoldingRegister",
+                    "adr": "2",
+                    "quantity": "1",
+                    "wires": [[red_id("getter")], []],
+                }
+            )
+            flows.append(
+                {
+                    "id": red_id("getter"),
+                    "type": "modbus-getter",
+                    "z": red_id("tab"),
+                    "server": red_id("client"),
+                    "dataType": "HoldingRegister",
+                    "adr": "3",
+                    "quantity": "1",
+                    "wires": [[red_id("out1")], []],
+                }
+            )
+            flows.append({"id": red_id("out1"), "type": "test-once", "z": red_id("tab")})
+            # The device answers unit id 0; the read after the write must get its own answer,
+            # not the write's echo.
+            msgs = await run_flow_with_msgs_ntimes(flows, _inject("write", 42), 1, injectee_node_id=red_id("write"))
+
+            assert server.holding[(0, 2)] == 42
+            assert msgs[0]["payload"] == [5]
+            assert server.functions_seen() == [6, 3]
+            assert server.connections == 1
+
+    @pytest.mark.asyncio
+    @pytest.mark.it("should report an exception answered to a unit id 0 write")
+    async def test_0026(self):
+        async with ModbusTestServer() as server:
+            server.exception_for[6] = 2
+            flows = _write_flow(
+                server.port, data_type="HoldingRegister", adr="2", emptyMsgOnFail=True, client={"unit_id": 0}
+            )
+            msgs = await run_flow_with_msgs_ntimes(flows, _inject("write", 42), 2, injectee_node_id=red_id("write"))
+
+        for msg in msgs:
+            assert msg["payload"] == ""
+            assert "illegal data address" in msg["error"]["message"]
+
+    @pytest.mark.asyncio
+    @pytest.mark.it("should fabricate the echo when a unit id 0 write gets no answer")
+    async def test_0027(self):
+        async with ModbusTestServer() as server:
+            server.silent_fcs.add(6)
+            flows = _write_flow(
+                server.port, data_type="HoldingRegister", adr="2", client={"unit_id": 0, "clientTimeout": 200}
+            )
+            msgs = await run_flow_with_msgs_ntimes(flows, _inject("write", 42), 2, injectee_node_id=red_id("write"))
+
+        assert _pick(msgs, "values")["payload"]["data"] == [2, 42]
+        assert server.functions_seen() == [6]
+
+    @pytest.mark.asyncio
+    @pytest.mark.it("should truncate a fractional register value like parseInt")
+    async def test_0028(self):
+        async with ModbusTestServer() as server:
+            flows = _write_flow(server.port, data_type="HoldingRegister", adr="1")
+            await run_flow_with_msgs_ntimes(flows, _inject("write", 21.7), 2, injectee_node_id=red_id("write"))
+
+        assert server.holding[(1, 1)] == 21

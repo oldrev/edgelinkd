@@ -88,7 +88,7 @@ impl WriteValues {
             WriteValues::SingleCoil(value) => Request::WriteSingleCoil { address, value },
             WriteValues::SingleRegister(value) => Request::WriteSingleRegister { address, value },
             WriteValues::Coils(values) => {
-                if values.len() as u16 != quantity {
+                if values.len() != quantity as usize {
                     return Err(EdgelinkError::InvalidOperation(format!(
                         "Quantity should be less or equal to coil payload array length: {} Addr: {} Q: {}",
                         values.len(),
@@ -100,7 +100,7 @@ impl WriteValues {
                 Request::WriteMultipleCoils { address, values }
             }
             WriteValues::Registers(values) => {
-                if values.len() as u16 != quantity {
+                if values.len() != quantity as usize {
                     return Err(EdgelinkError::InvalidOperation(format!(
                         "Quantity should be less or equal to register payload array length: {} Addr: {} Q: {}",
                         values.len(),
@@ -223,7 +223,7 @@ impl ModbusWriteNode {
         let unit_id = self.unit_id.unwrap_or_else(|| client.default_unit_id());
         let message_id = new_message_id();
         let topic = topic_of(&input, self.id());
-        let value = payload_value(&input);
+        let value = http_value(&payload_value(&input), &input);
         let request_payload = object(vec![
             ("value", value.clone()),
             ("unitid", Variant::from(unit_id as i64)),
@@ -301,27 +301,20 @@ impl ModbusWriteNode {
 
 fn build_values(function: FunctionCode, value: &Variant) -> Result<WriteValues> {
     match function {
-        FunctionCode::WriteSingleCoil => Ok(WriteValues::SingleCoil(truthy(&http_value(value)))),
-        FunctionCode::WriteSingleRegister => {
-            Ok(WriteValues::SingleRegister(to_register(&http_value(value)).map_err(|_| {
-                EdgelinkError::InvalidOperation(format!(
-                    "Modbus write value is not a number: {}",
-                    display_variant(value)
-                ))
-            })?))
-        }
+        FunctionCode::WriteSingleCoil => Ok(WriteValues::SingleCoil(coil_state(value))),
+        FunctionCode::WriteSingleRegister => Ok(WriteValues::SingleRegister(to_register(value).map_err(|_| {
+            EdgelinkError::InvalidOperation(format!("Modbus write value is not a number: {}", display_variant(value)))
+        })?)),
         FunctionCode::WriteMultipleCoils => {
-            let value = http_value(value);
             let Variant::Array(items) = value else {
                 return Err(EdgelinkError::InvalidOperation(
                     "Modbus FC15 write expects an array of coil values in msg.payload".to_owned(),
                 )
                 .into());
             };
-            Ok(WriteValues::Coils(items.iter().map(|item| truthy(&http_value(item))).collect()))
+            Ok(WriteValues::Coils(items.iter().map(truthy).collect()))
         }
         FunctionCode::WriteMultipleRegisters => {
-            let value = http_value(value);
             let Variant::Array(items) = value else {
                 return Err(EdgelinkError::InvalidOperation(
                     "Modbus FC16 write expects an array of register values in msg.payload".to_owned(),
@@ -332,7 +325,7 @@ fn build_values(function: FunctionCode, value: &Variant) -> Result<WriteValues> 
                 items
                     .iter()
                     .map(|item| {
-                        to_register(&http_value(item)).map_err(|_| {
+                        to_register(item).map_err(|_| {
                             EdgelinkError::InvalidOperation(format!(
                                 "Modbus write value is not a number: {}",
                                 display_variant(item)
@@ -349,8 +342,16 @@ fn build_values(function: FunctionCode, value: &Variant) -> Result<WriteValues> 
 
 /// `setMsgPayloadFromHTTPRequests`: string "true"/"false" and comma-separated JSON arrays
 /// arrive from HTTP-with-typed-input flows; coerce them before the value is interpreted.
-fn http_value(value: &Variant) -> Variant {
+///
+/// Like upstream, this only applies to a string in `msg.payload.value`; a bare string payload
+/// and the items of an array are used as they are.
+fn http_value(value: &Variant, msg: &Msg) -> Variant {
+    let from_payload_value =
+        matches!(msg.get("payload"), Some(Variant::Object(object)) if object.contains_key("value"));
     let Variant::String(text) = value else { return value.clone() };
+    if !from_payload_value {
+        return value.clone();
+    }
     if text == "true" {
         return Variant::Bool(true);
     }
@@ -365,23 +366,39 @@ fn http_value(value: &Variant) -> Variant {
     value.clone()
 }
 
-/// The truthiness test used by the upstream FC5/FC15 path.
-fn truthy(value: &Variant) -> bool {
+/// The FC5 coil state, exactly as `writeModbusByFunctionCodeFive` computes it:
+/// `value !== 0 && value !== '0' && value !== false && value !== null && value !== undefined`.
+/// Any other string, including `"false"` in a bare payload, switches the coil on.
+fn coil_state(value: &Variant) -> bool {
     match value {
         Variant::Null => false,
         Variant::Bool(value) => *value,
-        Variant::Number(number) => number.as_f64().is_some_and(|value| value != 0.0),
-        Variant::String(text) => text != "0" && text != "false" && text != "null" && text != "undefined",
+        Variant::Number(number) => number.as_f64().is_none_or(|value| value != 0.0),
+        Variant::String(text) => text != "0",
         _ => true,
     }
 }
 
-/// JavaScript `parseInt` semantics for a register value, limited to the Modbus range.
+/// The FC15 per-coil test. Upstream hands the array to modbus-serial unchanged, so these are
+/// kept as they were: JavaScript truthiness, plus the `"0"`/`"false"` strings that the HTTP
+/// input path produces counting as off.
+fn truthy(value: &Variant) -> bool {
+    match value {
+        Variant::Null => false,
+        Variant::Bool(value) => *value,
+        Variant::Number(number) => number.as_f64().is_some_and(|value| value != 0.0 && !value.is_nan()),
+        Variant::String(text) => !text.is_empty() && text != "0" && text != "false",
+        _ => true,
+    }
+}
+
+/// JavaScript `parseInt` semantics for a register value, limited to the Modbus range:
+/// a number is truncated toward zero (`parseInt(21.7) === 21`).
 fn to_register(value: &Variant) -> std::result::Result<u16, ()> {
     match value {
         Variant::Number(number) => {
-            let value = number.as_f64().ok_or(())?;
-            if !value.is_finite() || value.fract() != 0.0 || !(0.0..=65535.0).contains(&value) {
+            let value = number.as_f64().ok_or(())?.trunc();
+            if !value.is_finite() || !(0.0..=65535.0).contains(&value) {
                 return Err(());
             }
             Ok(value as u16)
@@ -444,6 +461,39 @@ impl FlowNodeBehavior for ModbusWriteNode {
             })
             .await;
         }
-        self.report_activity(closed_status(), &stop_token).await;
+        // Upstream sets 'closed' on close whatever `showStatusActivities` says.
+        self.report_status(closed_status(), stop_token.child_token()).await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_to_register_truncates_like_parse_int() {
+        assert_eq!(to_register(&Variant::from(21.7)), Ok(21));
+        assert_eq!(to_register(&Variant::from(-0.5)), Ok(0));
+        assert_eq!(to_register(&Variant::from(65535.9)), Ok(65535));
+        assert_eq!(to_register(&Variant::from("21.7")), Ok(21));
+        assert!(to_register(&Variant::from(65536)).is_err());
+        assert!(to_register(&Variant::from(-1)).is_err());
+    }
+
+    #[test]
+    fn test_coil_state_matches_upstream_fc5() {
+        assert!(!coil_state(&Variant::from(0)));
+        assert!(!coil_state(&Variant::from("0")));
+        assert!(!coil_state(&Variant::Bool(false)));
+        assert!(!coil_state(&Variant::Null));
+        assert!(coil_state(&Variant::from(1)));
+        assert!(coil_state(&Variant::from("")));
+        assert!(coil_state(&Variant::from("false")));
+    }
+
+    #[test]
+    fn test_oversized_coil_array_does_not_wrap_quantity() {
+        let values = WriteValues::Coils(vec![true; 65_537]);
+        assert!(values.into_request(0, 1).is_err());
     }
 }

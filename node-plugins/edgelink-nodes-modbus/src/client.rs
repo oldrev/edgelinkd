@@ -188,7 +188,18 @@ fn read_millis(value: Option<&Value>, name: &str, default: u64) -> Result<Durati
 #[derive(Debug, Default)]
 struct Connection {
     stream: Option<TcpStream>,
+    /// Bytes read from `stream` that do not form a complete frame yet. It belongs to the
+    /// connection rather than to one request, so a timeout part-way through a response loses
+    /// nothing: the next request finishes reading that frame and discards it as stale.
+    read_buffer: Vec<u8>,
     last_failure: Option<(Instant, String)>,
+}
+
+impl Connection {
+    fn disconnect(&mut self) {
+        self.stream = None;
+        self.read_buffer.clear();
+    }
 }
 
 /// The `modbus-client` configuration node.
@@ -242,36 +253,44 @@ impl ModbusClientNode {
         let transaction_id = self.next_transaction_id();
         let frame = protocol::build_frame(transaction_id, unit_id, &pdu);
 
-        // Unit id 0 is the Modbus broadcast address: no device answers, and upstream
-        // fabricates the echo for writes instead of waiting for the client timeout.
-        if unit_id == 0 && !request.function().is_read() {
-            let stream = self.ensure_connected(&mut guard).await?;
-            stream.write_all(&frame).await?;
-            stream.flush().await?;
-            tokio::time::sleep(self.settings.command_delay).await;
-            return Ok(Response {
-                function: request.function(),
-                data: fabricated_write_data(request),
-                pdu: Vec::new(),
-            });
-        }
+        self.ensure_connected(&mut guard).await?;
+        let connection = &mut *guard;
+        let stream = connection.stream.as_mut().expect("ensure_connected leaves a stream");
+        let read_buffer = &mut connection.read_buffer;
 
+        // `write_all` is not cancel safe: a timeout part-way through it leaves half a request on
+        // the wire, and the connection cannot be reused after that.
+        let mut request_sent = false;
         let result = {
-            let stream = self.ensure_connected(&mut guard).await?;
             let exchange = async {
                 stream.write_all(&frame).await?;
                 stream.flush().await?;
-                protocol::read_frame(stream).await
+                request_sent = true;
+                loop {
+                    let (response_transaction_id, response_unit_id, pdu) =
+                        protocol::read_frame(stream, read_buffer).await?;
+                    if response_transaction_id != transaction_id {
+                        // A late answer to an earlier request that timed out: drop it and keep
+                        // waiting for ours, as modbus-serial does.
+                        log::debug!(
+                            "modbus-client: discarding stale response (transaction id {response_transaction_id}, \
+                             waiting for {transaction_id})"
+                        );
+                        continue;
+                    }
+                    return Ok::<_, anyhow::Error>((response_unit_id, pdu));
+                }
             };
             tokio::time::timeout(self.settings.client_timeout, exchange).await
         };
 
         match result {
-            Ok(Ok((response_transaction_id, _unit_id, pdu))) => {
-                if response_transaction_id != transaction_id {
-                    guard.stream = None;
+            Ok(Ok((response_unit_id, pdu))) => {
+                // Unit ids 0 and 255 are the "whoever is at this address" ids of Modbus TCP;
+                // devices commonly answer them with their own unit id.
+                if response_unit_id != unit_id && unit_id != 0 && unit_id != 255 {
                     return Err(EdgelinkError::InvalidOperation(format!(
-                        "Modbus response transaction id {response_transaction_id} does not match request {transaction_id}"
+                        "Modbus response unit id {response_unit_id} does not match request {unit_id}"
                     ))
                     .into());
                 }
@@ -280,20 +299,33 @@ impl ModbusClientNode {
                 Ok(Response { function: request.function(), data, pdu })
             }
             Ok(Err(error)) => {
-                guard.stream = None;
+                guard.disconnect();
                 guard.last_failure = Some((Instant::now(), error.to_string()));
                 Err(EdgelinkError::InvalidOperation(format!("Modbus client connection error: {error}")).into())
             }
             Err(_) => {
-                if self.settings.reconnect_on_timeout {
-                    guard.stream = None;
+                if !request_sent {
+                    guard.disconnect();
+                } else if unit_id == 0 && !request.function().is_read() {
+                    // Unit id 0 is the Modbus broadcast address, where no answer is a valid
+                    // outcome. Upstream waits for an answer like for any other write and
+                    // fabricates the echo only when none arrives; the silence says nothing
+                    // about the connection, so it is kept whatever `reconnectOnTimeout` says.
+                    tokio::time::sleep(self.settings.command_delay).await;
+                    return Ok(Response {
+                        function: request.function(),
+                        data: fabricated_write_data(request),
+                        pdu: Vec::new(),
+                    });
+                } else if self.settings.reconnect_on_timeout {
+                    guard.disconnect();
                 }
                 Err(EdgelinkError::Timeout.into())
             }
         }
     }
 
-    async fn ensure_connected<'a>(&self, connection: &'a mut Connection) -> Result<&'a mut TcpStream> {
+    async fn ensure_connected(&self, connection: &mut Connection) -> Result<()> {
         if connection.stream.is_none() {
             if let Some((failed_at, message)) = &connection.last_failure
                 && failed_at.elapsed() < self.settings.reconnect_timeout
@@ -309,6 +341,7 @@ impl ModbusClientNode {
             match tokio::time::timeout(self.settings.client_timeout, TcpStream::connect(&address)).await {
                 Ok(Ok(stream)) => {
                     connection.stream = Some(stream);
+                    connection.read_buffer.clear();
                     connection.last_failure = None;
                 }
                 Ok(Err(error)) => {
@@ -323,7 +356,7 @@ impl ModbusClientNode {
                 }
             }
         }
-        Ok(connection.stream.as_mut().expect("the connection was just established"))
+        Ok(())
     }
 
     fn next_transaction_id(&self) -> u16 {

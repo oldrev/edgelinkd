@@ -285,6 +285,7 @@ impl FlowNodeBehavior for ModbusGetterNode {
             })
             .await;
         }
-        self.report_activity(closed_status(), &stop_token).await;
+        // Upstream sets 'closed' on close whatever `showStatusActivities` says.
+        self.report_status(closed_status(), stop_token.child_token()).await;
     }
 }

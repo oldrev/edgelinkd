@@ -2,8 +2,9 @@
 
 The Rust nodes speak real Modbus TCP; the tests therefore run against a real socket rather
 than mocking the client. The server stores coils/registers per unit id and can answer with a
-Modbus exception, stay silent (to exercise timeouts), and records every received PDU so a
-test can assert what actually went on the wire.
+Modbus exception, stay silent (to exercise timeouts), answer late or in two halves (to
+exercise responses that straddle a client timeout), and records every received PDU and every
+accepted connection so a test can assert what actually went on the wire.
 """
 
 import asyncio
@@ -20,6 +21,12 @@ class ModbusTestServer:
         self.requests = []
         self.exception_for = {}
         self.silent_fcs = set()
+        # function code -> seconds: the next response for that function is sent this late
+        self.delay_once = {}
+        # function code -> seconds: the next response for that function is sent as its first
+        # four bytes, then the rest this many seconds later
+        self.split_once = {}
+        self.connections = 0
         self._server = None
         self.port = None
 
@@ -40,6 +47,7 @@ class ModbusTestServer:
         await self._server.wait_closed()
 
     async def _handle_client(self, reader, writer):
+        self.connections += 1
         try:
             while True:
                 header = await reader.readexactly(7)
@@ -52,7 +60,15 @@ class ModbusTestServer:
                 response = self._respond(unit_id, pdu)
                 if response is None:
                     continue
-                writer.write(struct.pack(">HHHB", transaction_id, 0, len(response) + 1, unit_id) + response)
+                frame = struct.pack(">HHHB", transaction_id, 0, len(response) + 1, unit_id) + response
+                if pdu[0] in self.delay_once:
+                    await asyncio.sleep(self.delay_once.pop(pdu[0]))
+                if pdu[0] in self.split_once:
+                    writer.write(frame[:4])
+                    await writer.drain()
+                    await asyncio.sleep(self.split_once.pop(pdu[0]))
+                    frame = frame[4:]
+                writer.write(frame)
                 await writer.drain()
         except (asyncio.IncompleteReadError, ConnectionError):
             pass

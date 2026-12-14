@@ -47,13 +47,15 @@ bind to these nodes unchanged.
 | `unit_id` | `1` (empty → `0` for TCP) | Default unit id for the client's nodes |
 | `clientTimeout` | `1000` ms | Connect and request timeout |
 | `reconnectTimeout` | `2000` ms | Minimum delay between reconnect attempts |
-| `reconnectOnTimeout` | `true` | Drop the socket after a request timeout, forcing a fresh connect |
+| `reconnectOnTimeout` | `true` | Drop the socket after a request timeout, forcing a fresh connect; when `false` the socket is kept and a late answer is discarded by transaction id |
 | `commandDelay` | `1` ms | Delay after a completed request |
 | `bufferCommands` | `true` | Requests are serialized; `false` is rejected |
 
 The connection is opened lazily on the first request and re-opened on the next request after
 a transport error (or after `reconnectTimeout` when it failed). A connection or timeout
-error is reported to the flow's node, it is never silently retried forever.
+error is reported to the flow's node, it is never silently retried forever. Answers are
+matched to requests by transaction id: a late answer to a request that already timed out is
+discarded, and a timeout in the middle of an answer does not desynchronise the connection.
 
 ### `modbus-getter`
 
@@ -96,19 +98,27 @@ in `values`, and no `responseBuffer` key — exactly like upstream.
 | `keepMsgProperties`, `emptyMsgOnFail`, `delayOnStart`, `startDelayTime` | as above | as above |
 | `showStatusActivities`, `showErrors` | `false` | as above |
 
-`msg.payload` is the value (or an object with `value`): a boolean/`"true"`/`"false"`/`0`/`"0"`
-for FC5, a register number for FC6, an array for FC15/FC16. HTTP-style comma-separated JSON
-arrays are accepted like upstream. Output 1 carries the command payload, output 2 the raw
-response; a quantity mismatch fails the request without touching the wire.
+`msg.payload` is the value (or an object with `value`): the coil state for FC5, a register
+number for FC6 (a fraction is truncated, like `parseInt`), an array for FC15/FC16. Output 1
+carries the command payload, output 2 the raw response; a quantity mismatch fails the request
+without touching the wire.
 
-FC5/FC6/FC15/FC16 writes to unit id `0` (broadcast) are not answered by Modbus devices; the
-node sends the frame and fabricates the echo response, as upstream does.
+The FC5 coil is **off** only for `0`, `"0"`, `false` and `null`, exactly as upstream; every
+other value switches it **on**. The strings `"true"`/`"false"` (and comma-separated JSON
+arrays) are converted only when they arrive in `msg.payload.value`, the shape HTTP-fed flows
+use. A bare `msg.payload = "false"` is therefore a non-empty string and switches the coil
+**on** — send `false`, `0` or `{ "value": "false" }` instead.
+
+Writes to unit id `0` (the default when `unit_id` is empty) wait for an answer like any other
+write: many Modbus TCP devices answer unit id 0, and their exception responses are reported.
+Only when no answer arrives within `clientTimeout` does the node fabricate the echo response
+(unit id 0 is the broadcast address), as upstream does; the connection is kept in that case.
 
 ### `modbus-response`
 
-Consumes read/write results and shows them as node status: a payload array/`data` longer than
-`registerShowMax` (default 20) shows `active got length: N`, otherwise the payload is shown
-as text. There are no outputs.
+Consumes read/write results and shows them as node status: a payload object whose `data` is
+longer than `registerShowMax` (default 20) shows `active got length: N`, otherwise the payload
+is shown as text. There are no outputs.
 
 ## Example
 
