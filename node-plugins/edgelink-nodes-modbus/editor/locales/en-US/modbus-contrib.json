@@ -1,0 +1,53 @@
+{
+  "modbus-contrib": {
+    "label": {
+      "type": "Type",
+      "queueCommands": "Queue commands",
+      "queueLogEnabled": "Queue Logging",
+      "stateLogEnabled": "Log states changes",
+      "failureLogEnabled": "Log failures",
+      "host": "Host",
+      "port": "Port",
+      "tcpType": "TCP Type",
+      "serialport": "Serial port",
+      "serialType": "Serial type",
+      "serialEndian": "Endian type",
+      "baudRate": "Baud rate",
+      "dataBits": "Data Bits",
+      "stopBits": "Stop Bits",
+      "parity": "Parity",
+      "serialconnectiondelay": "Connection delay (ms)",
+      "unitId": "Unit-Id",
+      "commandDelay": "Queue delay (ms)",
+      "timeout": "Timeout (ms)",
+      "reconnectOnTimeout": "Reconnect on timeout",
+      "reconnectTimeout": "Reconnect timeout (ms)",
+      "parallelUnitIdsAllowed": "UnitId's in parallel queues",
+      "parallelUnitIdsAllowedInfo": "Don't use it for serial without a serial gateway.",
+      "serialAsciiResponseStartDelimiter": "ASCII response start delimiter",
+      "showErrors": "Show Errors",
+      "showWarnings": "Show Warnings",
+      "showLogs": "Show Logs",
+      "showActivities": "Show Activities",
+      "logIOActivities": "Log IO",
+      "functioncode": "FC",
+      "address": "Address",
+      "quantity": "Quantity",
+      "server": "Server",
+      "useIOFile": "Using IO-File",
+      "ioFile": "IO-File",
+      "useIOForPayload": "IO's As Payload",
+      "emptyMsgOnFail": "Empty msg on Modbus fail",
+      "keepMsgProperties": "Keep Msg Properties",
+      "delayOnStart": "Delay to activate input",
+      "enableDeformedMessages": "Allow oversized messages",
+      "registerShowMax": "Register Max.",
+      "simpleNegatives": "Negative UInt"
+    },
+    "tabs-label": {
+      "settings": "Settings",
+      "queues": "Queues",
+      "options": "Optionals"
+    }
+  }
+}

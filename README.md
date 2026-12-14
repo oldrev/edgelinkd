@@ -235,6 +235,17 @@ message property. The Python test bridge preserves binary values with
 Serial CTS/DSR output control is explicitly unsupported; real-device serial
 loopback testing has not been performed on this development host.
 
+### Modbus TCP plug-in (optional)
+
+The separate [`edgelink-nodes-modbus`](node-plugins/edgelink-nodes-modbus/README.md) crate
+adds the TCP subset of `node-red-contrib-modbus` v5 (`modbus-client`, `modbus-getter`,
+`modbus-write`, `modbus-response`) and speaks Modbus TCP natively in Rust — no Node.js and no
+`modbus-serial`. It is **not part of the regular EdgeLinkd build**: add the crate as a
+dependency or build the binary with `--features nodes_modbus` to enable its nodes and editor
+palette. Unsupported transports/options and the upstream nodes that are not offered are
+listed in the plug-in README; the contract is covered end-to-end by
+`tests/nodes/modbus/test_modbus_nodes.py` against a real Modbus TCP server.
+
 Check out our [milestones](https://github.com/oldrev/edgelinkd/milestones) to get a glimpse of the upcoming features and milestones.
 
 ## Contribution

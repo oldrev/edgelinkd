@@ -7,6 +7,7 @@ use serde::Deserialize;
 
 // Keep statically linked node plugins in the binary so their inventory registrations are visible.
 use edgelink_nodes_cbor as _;
+use edgelink_nodes_modbus as _;
 use edgelink_nodes_serialport as _;
 
 use edgelink_core::runtime::debug_channel::DebugMessage;

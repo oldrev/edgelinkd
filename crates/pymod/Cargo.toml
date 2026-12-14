@@ -25,3 +25,5 @@ edgelink-core = { path = "../../crates/core", default-features = true, features 
 edgelink-nodes-dummy = { path = "../../node-plugins/edgelink-nodes-dummy" }
 edgelink-nodes-serialport = { path = "../../node-plugins/edgelink-nodes-serialport" }
 edgelink-nodes-cbor = { path = "../../node-plugins/edgelink-nodes-cbor" }
+# Linked for the pytest suite only; the shipped binary opts in via `nodes_modbus`.
+edgelink-nodes-modbus = { path = "../../node-plugins/edgelink-nodes-modbus" }
