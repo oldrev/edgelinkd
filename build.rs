@@ -52,6 +52,9 @@ fn gen_use_plugins_file() {
         if plugin_name == "edgelink_nodes_cbor" {
             file_content.push_str("#[cfg(feature = \"nodes_cbor\")]\n");
         }
+        if plugin_name == "edgelink_nodes_modbus" {
+            file_content.push_str("#[cfg(feature = \"nodes_modbus\")]\n");
+        }
         file_content.push_str(&format!("extern crate {plugin_name};\n"));
     }
 
@@ -228,11 +231,67 @@ fn build_static_files() {
         std::fs::create_dir_all(&cbor_icon_dst).expect("create cbor icon directory");
         std::fs::copy(cbor_src.join("icons/parser-cbor.png"), cbor_icon_dst.join("parser-cbor.png"))
             .expect("copy cbor icon");
+        // Optional plug-ins ship their own editor assets; keep the Modbus wiring out of the
+        // regular build by gating it on the feature that links the crate.
+        if env::var_os("CARGO_FEATURE_NODES_MODBUS").is_some() {
+            copy_modbus_editor_assets(&static_dir);
+        } else {
+            remove_modbus_editor_assets(&static_dir);
+        }
         println!("cargo:warning=Static files build complete!");
     }
 
     for resource in ["index.html", "red/red.min.js", "red/main.min.js", "red/style.min.css", "vendor/vendor.js"] {
         assert!(static_dir.join(resource).is_file(), "Missing editor resource: {resource}; build Node-RED first");
+    }
+}
+
+/// Copy the optional Modbus plug-in's palette HTML, icon and `modbus-contrib` locale into the
+/// shared editor asset tree. Only called when the `nodes_modbus` feature links the crate, so a
+/// regular EdgeLinkd build never advertises nodes it cannot run.
+fn copy_modbus_editor_assets(static_dir: &Path) {
+    let source = PathBuf::from("node-plugins/edgelink-nodes-modbus/editor");
+    println!("cargo:rerun-if-changed=node-plugins/edgelink-nodes-modbus/editor");
+    if !source.exists() {
+        return;
+    }
+
+    let nodes_dst = static_dir.join("nodes").join("node-red-contrib-modbus");
+    fs::create_dir_all(&nodes_dst).expect("create modbus editor asset directory");
+    for asset in ["modbus-client.html", "modbus-getter.html", "modbus-write.html", "modbus-response.html", "LICENSE"] {
+        fs::copy(source.join(asset), nodes_dst.join(asset))
+            .unwrap_or_else(|error| panic!("copy modbus {asset}: {error}"));
+    }
+
+    let icons_dst = static_dir.join("icons").join("node-red-contrib-modbus");
+    fs::create_dir_all(&icons_dst).expect("create modbus icon directory");
+    fs::copy(source.join("icons").join("modbus.png"), icons_dst.join("modbus.png")).expect("copy modbus icon");
+
+    for locale in ["en-US", "de-DE"] {
+        let locale_dst = static_dir.join("locales").join(locale).join("node-red-contrib-modbus");
+        fs::create_dir_all(&locale_dst).expect("create modbus locale directory");
+        fs::copy(
+            source.join("locales").join(locale).join("modbus-contrib.json"),
+            locale_dst.join("modbus-contrib.json"),
+        )
+        .unwrap_or_else(|error| panic!("copy modbus locale {locale}: {error}"));
+    }
+}
+
+/// Remove editor assets left from an earlier build that enabled `nodes_modbus`, so the palette
+/// never offers Modbus nodes that the current binary does not contain.
+fn remove_modbus_editor_assets(static_dir: &Path) {
+    for path in [
+        static_dir.join("nodes").join("node-red-contrib-modbus"),
+        static_dir.join("icons").join("node-red-contrib-modbus"),
+        static_dir.join("locales").join("en-US").join("node-red-contrib-modbus"),
+        static_dir.join("locales").join("de-DE").join("node-red-contrib-modbus"),
+    ] {
+        match fs::remove_dir_all(&path) {
+            Ok(()) => println!("cargo:warning=Removed stale Modbus editor assets: {}", path.display()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => panic!("remove stale modbus asset {}: {error}", path.display()),
+        }
     }
 }
 

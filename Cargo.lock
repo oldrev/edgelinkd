@@ -828,6 +828,7 @@ dependencies = [
  "edgelink-core",
  "edgelink-nodes-cbor",
  "edgelink-nodes-dummy",
+ "edgelink-nodes-modbus",
  "edgelink-nodes-serialport",
  "edgelink-web",
  "log 0.4.27",
@@ -936,6 +937,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "edgelink-nodes-modbus"
+version = "5.0.9"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "config",
+ "edgelink-core",
+ "edgelink-macro",
+ "inventory",
+ "log 0.4.27",
+ "serde",
+ "serde_json",
+ "smallvec",
+ "tokio",
+ "tokio-util",
+]
+
+[[package]]
 name = "edgelink-nodes-serialport"
 version = "5.0.9"
 dependencies = [
@@ -961,6 +980,7 @@ dependencies = [
  "edgelink-core",
  "edgelink-nodes-cbor",
  "edgelink-nodes-dummy",
+ "edgelink-nodes-modbus",
  "edgelink-nodes-serialport",
  "log 0.4.27",
  "log4rs",

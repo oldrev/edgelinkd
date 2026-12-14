@@ -1,0 +1,30 @@
+[package]
+name = "edgelink-nodes-modbus"
+version.workspace = true
+edition = "2024"
+rust-version = "1.88"
+description = "Modbus TCP client nodes for EdgeLinkd (node-red-contrib-modbus TCP subset)"
+license = "Apache-2.0"
+repository = "https://github.com/oldrev/edgelinkd"
+homepage = "https://github.com/oldrev/edgelinkd"
+documentation = "https://docs.rs/edgelink-nodes-modbus"
+readme = "README.md"
+keywords = ["modbus", "modbus-tcp", "node-red", "edgelink", "embedded"]
+categories = ["network-programming", "embedded"]
+
+[dependencies]
+anyhow.workspace = true
+tokio = { workspace = true, features = ["net", "time", "sync", "io-util", "rt", "macros"] }
+tokio-util.workspace = true
+async-trait.workspace = true
+config.workspace = true
+inventory.workspace = true
+log.workspace = true
+smallvec.workspace = true
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+edgelink-core = { version = "5.0.9", path = "../../crates/core", default-features = false, features = ["core"] }
+edgelink-macro = { version = "5.0.9", path = "../../crates/macro" }
+
+[dev-dependencies]
+edgelink-core = { version = "5.0.9", path = "../../crates/core", default-features = false, features = ["core", "pymod"] }

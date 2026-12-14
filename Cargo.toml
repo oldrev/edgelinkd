@@ -156,6 +156,7 @@ edgelink-core = { path = "crates/core", default-features = false }
 edgelink-nodes-dummy = { path = "node-plugins/edgelink-nodes-dummy" }
 edgelink-nodes-serialport = { path = "node-plugins/edgelink-nodes-serialport", optional = true }
 edgelink-nodes-cbor = { path = "node-plugins/edgelink-nodes-cbor", optional = true }
+edgelink-nodes-modbus = { path = "node-plugins/edgelink-nodes-modbus", optional = true }
 
 edgelink-web = { path = "crates/web", default-features = true }
 
@@ -179,6 +180,7 @@ full = ["default", "rqjs_bindgen", "file_encodings_legacy"]
 default = ["core", "metrics", "js", "jsonata", "nodes_network", "nodes_storage", "nodes_parser", "nodes_file_encodings", "nodes_serialport", "nodes_cbor"]
 nodes_serialport = ["dep:edgelink-nodes-serialport"]
 nodes_cbor = ["dep:edgelink-nodes-cbor"]
+nodes_modbus = ["dep:edgelink-nodes-modbus"]
 core = ["edgelink-core/core"]
 metrics = ["edgelink-core/metrics"]
 js = ["edgelink-core/js"]
