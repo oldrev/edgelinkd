@@ -71,6 +71,8 @@ arrayvec = { workspace = true, features = ["std", "serde"] }
 notify = { version = "^8.0", optional = true }
 rumqttc = { version = "0.24", optional = true }
 tokio-tungstenite = { workspace = true, optional = true, features = ["rustls-tls-native-roots"] }
+tokio-rustls = { workspace = true, optional = true }
+rustls-native-certs = { workspace = true, optional = true }
 futures-util.workspace = true
 reqwest = { workspace = true, optional = true }
 axum.workspace = true
@@ -98,7 +100,7 @@ pymod = []
 js = ["rquickjs", "rquickjs-extra"]
 jsonata = ["jsonata-core"]
 rqjs_bindgen = ["js", "rquickjs/bindgen"]
-nodes_network = ["nodes_mqtt", "nodes_udp", "nodes_tcp", "nodes_http", "nodes_websocket"]
+nodes_network = ["nodes_mqtt", "nodes_udp", "nodes_tcp", "nodes_tcp_tls", "nodes_http", "nodes_websocket"]
 nodes_parser = ["dep:jsonschema", "nodes_xml", "nodes_yaml", "scraper"]
 nodes_storage = ["nodes_storage_watch"]
 nodes_file_encodings = ["dep:encoding_rs"]
@@ -106,6 +108,8 @@ file_encodings_legacy = []
 nodes_mqtt = ["rumqttc"]
 nodes_http = ["tokio/net", "reqwest", "urlencoding"]
 nodes_tcp = ["tokio/net"]
+# TLS for the tcp request node through a tls-config node (rustls, already linked by the websocket nodes).
+nodes_tcp_tls = ["nodes_tcp", "dep:tokio-rustls", "dep:rustls-native-certs"]
 nodes_udp = ["tokio/net"]
 nodes_websocket = ["tokio-tungstenite"]
 nodes_storage_watch = ["notify"]
