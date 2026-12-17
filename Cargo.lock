@@ -878,6 +878,7 @@ dependencies = [
  "rquickjs",
  "rquickjs-extra",
  "rumqttc",
+ "rustls-native-certs 0.8.1",
  "scraper",
  "semver",
  "serde",
@@ -891,6 +892,7 @@ dependencies = [
  "thiserror 2.0.12",
  "tokio",
  "tokio-cron-scheduler",
+ "tokio-rustls 0.26.2",
  "tokio-tungstenite",
  "tokio-util",
  "url",
@@ -2975,7 +2977,9 @@ version = "0.23.28"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7160e3e10bf4535308537f3c4e1641468cd0e485175d6163087c0393c7d46643"
 dependencies = [
+ "log 0.4.27",
  "once_cell",
+ "ring",
  "rustls-pki-types",
  "rustls-webpki 0.103.3",
  "subtle",

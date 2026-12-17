@@ -1,6 +1,8 @@
 use dashmap::DashMap;
+use std::pin::Pin;
 use std::sync::Arc;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use std::task::Poll;
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, ReadBuf};
 use tokio::net::TcpStream;
 use tokio::sync::Mutex;
 use tokio::time::{Duration, timeout};
@@ -96,6 +98,69 @@ enum TcpClientKind {
     Queue,
 }
 
+/// The connection of one client: plain TCP, or TLS over TCP when the node names a `tls-config`.
+#[derive(Debug)]
+enum TcpGetStream {
+    Plain(TcpStream),
+    #[cfg(feature = "nodes_tcp_tls")]
+    Tls(Box<tokio_rustls::client::TlsStream<TcpStream>>),
+}
+
+impl AsyncRead for TcpGetStream {
+    fn poll_read(
+        self: Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+        buf: &mut ReadBuf<'_>,
+    ) -> Poll<std::io::Result<()>> {
+        match self.get_mut() {
+            TcpGetStream::Plain(stream) => Pin::new(stream).poll_read(cx, buf),
+            #[cfg(feature = "nodes_tcp_tls")]
+            TcpGetStream::Tls(stream) => Pin::new(stream).poll_read(cx, buf),
+        }
+    }
+}
+
+impl AsyncWrite for TcpGetStream {
+    fn poll_write(self: Pin<&mut Self>, cx: &mut std::task::Context<'_>, buf: &[u8]) -> Poll<std::io::Result<usize>> {
+        match self.get_mut() {
+            TcpGetStream::Plain(stream) => Pin::new(stream).poll_write(cx, buf),
+            #[cfg(feature = "nodes_tcp_tls")]
+            TcpGetStream::Tls(stream) => Pin::new(stream).poll_write(cx, buf),
+        }
+    }
+
+    fn poll_flush(self: Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> Poll<std::io::Result<()>> {
+        match self.get_mut() {
+            TcpGetStream::Plain(stream) => Pin::new(stream).poll_flush(cx),
+            #[cfg(feature = "nodes_tcp_tls")]
+            TcpGetStream::Tls(stream) => Pin::new(stream).poll_flush(cx),
+        }
+    }
+
+    fn poll_shutdown(self: Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> Poll<std::io::Result<()>> {
+        match self.get_mut() {
+            TcpGetStream::Plain(stream) => Pin::new(stream).poll_shutdown(cx),
+            #[cfg(feature = "nodes_tcp_tls")]
+            TcpGetStream::Tls(stream) => Pin::new(stream).poll_shutdown(cx),
+        }
+    }
+}
+
+/// The TLS settings resolved from the node's `tls-config` at deploy.
+#[cfg(feature = "nodes_tcp_tls")]
+struct TcpGetTls {
+    connector: tokio_rustls::TlsConnector,
+    /// The tls-config `servername`; the connection host is used when it is empty.
+    servername: Option<String>,
+}
+
+#[cfg(feature = "nodes_tcp_tls")]
+impl std::fmt::Debug for TcpGetTls {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TcpGetTls").field("servername", &self.servername).finish_non_exhaustive()
+    }
+}
+
 #[derive(Debug)]
 #[flow_node("tcp request", red_name = "tcpin")]
 #[allow(dead_code)]
@@ -106,6 +171,8 @@ struct TcpGetNode {
     reconnect_time: u64,
     socket_timeout: Option<u64>,
     msg_queue_size: usize,
+    #[cfg(feature = "nodes_tcp_tls")]
+    tls: Option<TcpGetTls>,
 }
 
 impl TcpGetNode {
@@ -149,6 +216,15 @@ impl TcpGetNode {
         let socket_timeout = None;
         // Node-RED caps the per-connection queues with its `tcpMsgQueueSize` setting.
         let msg_queue_size = _flow.settings().tcp_msg_queue_size;
+        #[cfg(feature = "nodes_tcp_tls")]
+        let tls = Self::resolve_tls(_flow, &tcp_config)?;
+        #[cfg(not(feature = "nodes_tcp_tls"))]
+        if tcp_config.tls.as_deref().is_some_and(|id| !id.is_empty()) {
+            return Err(crate::EdgelinkError::NotSupported(
+                "TLS for tcp request nodes is not included in this build (feature `nodes_tcp_tls`)".to_owned(),
+            )
+            .into());
+        }
         let node = TcpGetNode {
             base: state,
             config: tcp_config,
@@ -156,8 +232,49 @@ impl TcpGetNode {
             reconnect_time,
             socket_timeout,
             msg_queue_size,
+            #[cfg(feature = "nodes_tcp_tls")]
+            tls,
         };
         Ok(Box::new(node))
+    }
+
+    /// Resolves the node's `tls` property to its `tls-config` node. A missing node, a node of
+    /// another type or a configuration this build cannot honour fails the deploy.
+    #[cfg(feature = "nodes_tcp_tls")]
+    fn resolve_tls(flow: &Flow, config: &TcpGetNodeConfig) -> crate::Result<Option<TcpGetTls>> {
+        let Some(tls_id) = config.tls.as_deref().filter(|id| !id.is_empty()) else {
+            return Ok(None);
+        };
+        let not_found = || crate::EdgelinkError::invalid_operation(&format!("tls-config node `{tls_id}` not found"));
+        let engine = flow.engine().ok_or_else(not_found)?;
+        let id = tls_id.parse().map_err(|_| not_found())?;
+        let global = engine.find_global_node_by_id(&id).ok_or_else(not_found)?;
+        let tls_node = global.as_any().downcast_ref::<super::tls_config::TlsConfigNode>().ok_or_else(|| {
+            crate::EdgelinkError::invalid_operation(&format!("node `{tls_id}` is not a tls-config node"))
+        })?;
+        Ok(Some(TcpGetTls {
+            connector: tokio_rustls::TlsConnector::from(tls_node.client_config()?),
+            servername: tls_node.servername().map(str::to_owned),
+        }))
+    }
+
+    /// Opens the connection for `connection_key` (`host:port`), with TLS when configured.
+    /// A failed handshake is an error: it never falls back to plain TCP.
+    async fn connect(&self, connection_key: &str) -> crate::Result<TcpGetStream> {
+        let stream = TcpStream::connect(connection_key).await?;
+        #[cfg(feature = "nodes_tcp_tls")]
+        if let Some(tls) = &self.tls {
+            let host = connection_key.rsplit_once(':').map_or(connection_key, |(host, _)| host);
+            let name = tls.servername.as_deref().unwrap_or(host).trim_start_matches('[').trim_end_matches(']');
+            let server_name = tokio_rustls::rustls::pki_types::ServerName::try_from(name.to_owned()).map_err(|e| {
+                crate::EdgelinkError::invalid_operation(&format!("invalid TLS server name `{name}`: {e}"))
+            })?;
+            let stream = tls.connector.connect(server_name, stream).await.map_err(|e| {
+                crate::EdgelinkError::invalid_operation(&format!("TLS handshake with {connection_key} failed: {e}"))
+            })?;
+            return Ok(TcpGetStream::Tls(Box::new(stream)));
+        }
+        Ok(TcpGetStream::Plain(stream))
     }
 }
 
@@ -191,6 +308,10 @@ struct TcpGetNodeConfig {
     /// Connection timeout in milliseconds
     #[serde(default = "default_timeout")]
     timeout: u64,
+
+    /// The `tls-config` node to connect through, if any
+    #[serde(default)]
+    tls: Option<String>,
 }
 
 fn default_timeout() -> u64 {
@@ -306,7 +427,12 @@ impl TcpGetNode {
         }
     }
 
-    async fn read_response(&self, stream: &mut TcpStream, _split_count: u32, split_char: u8) -> crate::Result<Vec<u8>> {
+    async fn read_response(
+        &self,
+        stream: &mut TcpGetStream,
+        _split_count: u32,
+        split_char: u8,
+    ) -> crate::Result<Vec<u8>> {
         match self.config.mode {
             TcpGetMode::Immediate => self.read_immediate().await,
             TcpGetMode::Time => self.read_time(stream).await,
@@ -327,7 +453,7 @@ impl TcpGetNode {
     /// Upstream does this with `setTimeout(..., node.splitc)` started on the first byte: a response
     /// the server writes in several packets is collected in full, rather than being truncated to
     /// whatever the first `read()` happened to return.
-    async fn read_time(&self, stream: &mut TcpStream) -> crate::Result<Vec<u8>> {
+    async fn read_time(&self, stream: &mut TcpGetStream) -> crate::Result<Vec<u8>> {
         let window_ms = self.config.splitc.as_deref().unwrap_or("0").parse::<u64>().unwrap_or(0);
         let timeout_duration = Duration::from_millis(self.config.timeout);
         let mut buffer = Vec::new();
@@ -359,7 +485,7 @@ impl TcpGetNode {
         Ok(buffer)
     }
 
-    async fn read_count(&self, stream: &mut TcpStream) -> crate::Result<Vec<u8>> {
+    async fn read_count(&self, stream: &mut TcpGetStream) -> crate::Result<Vec<u8>> {
         let timeout_duration = Duration::from_millis(self.config.timeout);
         let count = self.config.splitc.as_deref().unwrap_or("0").parse::<usize>().unwrap_or(0);
         let read_len = if count == 0 { 1 } else { count };
@@ -374,7 +500,7 @@ impl TcpGetNode {
         Ok(buffer)
     }
 
-    async fn read_char(&self, stream: &mut TcpStream, split_char: u8) -> crate::Result<Vec<u8>> {
+    async fn read_char(&self, stream: &mut TcpGetStream, split_char: u8) -> crate::Result<Vec<u8>> {
         let timeout_duration = Duration::from_millis(self.config.timeout);
         let mut buffer = Vec::new();
         let mut temp_buf = [0u8; 1];
@@ -399,7 +525,7 @@ impl TcpGetNode {
         Ok(buffer)
     }
 
-    async fn read_sit(&self, stream: &mut TcpStream) -> crate::Result<Vec<u8>> {
+    async fn read_sit(&self, stream: &mut TcpGetStream) -> crate::Result<Vec<u8>> {
         let timeout_duration = Duration::from_millis(self.config.timeout);
         let mut buffer = Vec::new();
         let mut temp_buf = [0u8; 4096];
@@ -539,7 +665,7 @@ impl TcpGetNode {
                     }
                     last_msg = Some((msg.clone(), stop_token.clone()));
                 }
-                match TcpStream::connect(&connection_key).await {
+                match self.connect(&connection_key).await {
                     Ok(mut stream) => {
                         if !merged_payload.is_empty() {
                             if let Err(e) = stream.write_all(&merged_payload).await {
@@ -636,7 +762,7 @@ impl TcpGetNode {
                 _ => unreachable!(),
             }
         } else {
-            match TcpStream::connect(&connection_key).await {
+            match self.connect(&connection_key).await {
                 Ok(new_stream) => {
                     let stream_arc = Arc::new(Mutex::new(new_stream));
                     let queue = MessageQueue::new(self.msg_queue_size);
@@ -676,7 +802,7 @@ impl TcpGetNode {
     async fn sit_worker(
         self: Arc<Self>,
         connection_key: String,
-        stream: Arc<Mutex<TcpStream>>,
+        stream: Arc<Mutex<TcpGetStream>>,
         queue: MessageQueue,
         stop_token: CancellationToken,
         split_count: u32,
