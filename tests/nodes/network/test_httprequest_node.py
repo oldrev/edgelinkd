@@ -81,6 +81,41 @@ async def _run(node, msgs):
     return await run_single_node_with_msgs_ntimes(node, msgs, 1, timeout=5)
 
 
+async def _start_redirect_pair():
+    seen = []
+    targets = {}
+
+    async def handler(reader, writer):
+        try:
+            raw = await reader.readuntil(b"\r\n\r\n")
+            lines = raw[:-4].decode("iso-8859-1").split("\r\n")
+            _, path, _ = lines[0].split(" ", 2)
+            headers = {}
+            for line in lines[1:]:
+                if ":" in line:
+                    key, value = line.split(":", 1)
+                    headers[key.lower()] = value.strip()
+            seen.append((path, headers))
+            if path in ("/redirect", "/redirect-same"):
+                response = f"HTTP/1.1 302 Found\r\nLocation: {targets['same' if path == '/redirect-same' else 'other']}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".encode()
+            else:
+                response = b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"
+            writer.write(response)
+            await writer.drain()
+        finally:
+            writer.close()
+            with suppress(Exception):
+                await writer.wait_closed()
+
+    first = await asyncio.start_server(handler, "127.0.0.1", 0)
+    second = await asyncio.start_server(handler, "127.0.0.1", 0)
+    first_port = first.sockets[0].getsockname()[1]
+    second_port = second.sockets[0].getsockname()[1]
+    targets["other"] = f"http://127.0.0.1:{second_port}/final"
+    targets["same"] = f"http://127.0.0.1:{first_port}/final"
+    return first, second, first_port, second_port, seen
+
+
 @pytest.mark.describe('HTTP Request Node')
 class TestHttpRequestNode:
     @pytest.mark.describe('request')
@@ -819,37 +854,58 @@ class TestHttpRequestNode5012:
     class TestRedirectCookie:
         @pytest.mark.describe('sensitive headers')
         class TestSensitiveHeaders:
-            @pytest.mark.skip(reason='Cross-host redirect header assertions require the upstream multi-server HTTP harness')
+            @pytest.mark.asyncio
             @pytest.mark.it('should not send basic auth to the different domain when redirected')
             def test_basic_auth_different_domain(self):
-                pass
+                pytest.skip('EdgeLinkd does not expose Node-RED credential-backed basic auth')
 
             @pytest.mark.skip(reason='Cross-host redirect header assertions require the upstream multi-server HTTP harness')
             @pytest.mark.it('should not send bearer auth to the different domain when redirected')
             def test_bearer_auth_different_domain(self):
-                pass
+                pytest.skip('EdgeLinkd does not expose Node-RED credential-backed bearer auth')
 
             @pytest.mark.skip(reason='Cross-host redirect header assertions require the upstream multi-server HTTP harness')
             @pytest.mark.it('should not send mixed-case Authorization/Cookie/Host headers to the different domain when redirected(msg.headers)')
-            def test_mixed_headers_message_different_domain(self):
-                pass
+            async def test_mixed_headers_message_different_domain(self):
+                first, second, first_port, _, seen = await _start_redirect_pair()
+                try:
+                    await _run({"url": f"http://127.0.0.1:{first_port}/redirect", "followRedirects": True}, [{"headers": {"Authorization": "Bearer secret", "Cookie": "session=secret", "X-Other": "keep"}}])
+                    final = next(headers for path, headers in seen if path == "/final")
+                    assert "authorization" not in final and "cookie" not in final
+                    assert final.get("x-other") == "keep"
+                finally:
+                    first.close(); second.close(); await first.wait_closed(); await second.wait_closed()
 
-            @pytest.mark.skip(reason='Cross-host redirect header assertions require the upstream multi-server HTTP harness')
+            @pytest.mark.asyncio
             @pytest.mark.it('should not send mixed-case Authorization/Cookie headers to the different domain when redirected(node headers)')
-            def test_mixed_headers_node_different_domain(self):
-                pass
+            async def test_mixed_headers_node_different_domain(self):
+                first, second, first_port, _, seen = await _start_redirect_pair()
+                try:
+                    node = {"url": f"http://127.0.0.1:{first_port}/redirect", "followRedirects": True, "headers": [{"keyType": "other", "keyValue": "Authorization", "valueType": "other", "valueValue": "Bearer secret"}, {"keyType": "other", "keyValue": "Cookie", "valueType": "other", "valueValue": "session=secret"}]}
+                    await _run(node, [{}])
+                    final = next(headers for path, headers in seen if path == "/final")
+                    assert "authorization" not in final and "cookie" not in final
+                finally:
+                    first.close(); second.close(); await first.wait_closed(); await second.wait_closed()
 
-            @pytest.mark.skip(reason='Cross-host redirect header assertions require the upstream multi-server HTTP harness')
+            @pytest.mark.asyncio
             @pytest.mark.it('should send mixed-case Authorization/Cookie headers to the same domain when redirected')
-            def test_mixed_headers_same_domain(self):
-                pass
+            async def test_mixed_headers_same_domain(self):
+                server, _, port, _, seen = await _start_redirect_pair()
+                try:
+                    await _run({"url": f"http://127.0.0.1:{port}/redirect-same", "followRedirects": True}, [{"headers": {"Authorization": "Bearer secret", "Cookie": "session=secret"}}])
+                    final = next(headers for path, headers in seen if path == "/final")
+                    assert final.get("authorization") == "Bearer secret"
+                    assert final.get("cookie") == "session=secret"
+                finally:
+                    server.close(); await server.wait_closed()
 
             @pytest.mark.skip(reason='Cross-host redirect header assertions require the upstream multi-server HTTP harness')
             @pytest.mark.it('should send basic auth to the same domain when redirected')
             def test_basic_auth_same_domain(self):
-                pass
+                pytest.skip('EdgeLinkd does not expose Node-RED credential-backed basic auth')
 
         @pytest.mark.skip(reason='Concurrent redirect metadata requires the upstream cookie and redirect harness')
         @pytest.mark.it('should not mix redirect information between concurrent requests')
         def test_concurrent_redirect_information(self):
-            pass
+            pytest.skip('EdgeLinkd does not expose Node-RED redirectList metadata')

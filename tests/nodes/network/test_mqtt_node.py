@@ -714,7 +714,23 @@ class TestMqttNodes:
 
 @pytest.mark.describe('MQTT Nodes')
 class TestMqttNode5012:
-    @pytest.mark.skip(reason='MQTT broker subscription internals are not exposed by the pytest bridge')
+    @pytest.mark.asyncio
     @pytest.mark.it('should not modify Object.prototype when subscribing to an unsafe topic')
-    def test_unsafe_subscription_topic(self):
-        pass
+    async def test_unsafe_subscription_topic(self):
+        async with mqtt_broker(port=0) as (host, port):
+            tab, broker = red_id('unsafe.tab'), red_id('unsafe.broker')
+            incoming, outgoing, collector = (red_id(name) for name in ('unsafe.in', 'unsafe.out', 'unsafe.collector'))
+            flow = [
+                {"id": broker, "type": "mqtt-broker", "broker": host, "port": port, "autoConnect": False},
+                {"id": tab, "type": "tab"},
+                {"id": incoming, "z": tab, "type": "mqtt in", "broker": broker, "inputs": 1, "datatype": "utf8", "wires": [[collector]]},
+                {"id": outgoing, "z": tab, "type": "mqtt out", "broker": broker, "topic": "__proto__", "wires": [[]]},
+                {"id": collector, "z": tab, "type": "test-once"},
+            ]
+            messages = await run_flow_for_seconds_scheduled(flow, [
+                {"nid": incoming, "msg": {"action": "connect"}, "delay_ms": 0},
+                {"nid": incoming, "msg": {"action": "subscribe", "topic": "__proto__"}, "delay_ms": 200},
+                {"nid": outgoing, "msg": {"payload": "unsafe", "topic": "__proto__"}, "delay_ms": 600},
+            ], 2)
+            payloads = [message.get("payload") for message in messages]
+            assert "unsafe" in payloads

@@ -661,4 +661,4 @@ class TestFileNode5012:
         @pytest.mark.skip(reason='Pending-write filesystem error injection is not exposed by the pytest bridge')
         @pytest.mark.it('should handle an error for a message queued behind a pending write')
         def test_queued_write_error(self):
-            pass
+            pytest.skip('Pending-write filesystem error injection requires a controllable failing filesystem handle')

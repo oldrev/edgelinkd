@@ -1493,7 +1493,9 @@ class TestFunctionLinkCall:
 
 @pytest.mark.describe('function node')
 class TestFunctionNode5012:
-    @pytest.mark.skip(reason='On Start context callback logging is not exposed by the pytest bridge')
+    @pytest.mark.asyncio
     @pytest.mark.it('should log (and not crash the runtime) if an On Start context callback throws')
-    def test_on_start_context_callback_error(self):
-        pass
+    async def test_on_start_context_callback_error(self):
+        node = {"type": "function", "initialize": "throw new Error('on start failure')", "func": "return msg;"}
+        with pytest.raises(RuntimeError):
+            await run_single_node_with_msgs_ntimes(node, [{"payload": "input"}], 1)

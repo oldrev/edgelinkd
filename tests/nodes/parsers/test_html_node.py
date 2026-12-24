@@ -76,21 +76,46 @@ class TestHtmlNode:
 
 @pytest.mark.describe('HTML node multiple messages')
 class TestHtmlNodeMultiple:
-    @pytest.mark.skip(reason='multi output compatibility is implemented but needs a dedicated sequence assertion in the pytest bridge')
+    @pytest.mark.asyncio
     @pytest.mark.it('should retrieve list contents as html as default with output as multiple msgs')
-    def test_multi_html(self): pass
-    @pytest.mark.skip(reason='multi output compatibility is implemented but needs a dedicated sequence assertion in the pytest bridge')
+    async def test_multi_html(self):
+        msgs = await run_flow_for_seconds(
+            [{"id": "0", "type": "tab"}, {"id": "1", "z": "0", "type": "html", "tag": "li", "as": "multi", "wires": [["2"]]}, {"id": "2", "z": "0", "type": "test-once"}],
+            [{"payload": "<ol><li>Blue</li><li>Red</li></ol>"}], 0.2)
+        assert [msg["payload"] for msg in msgs] == ["Blue", "Red"]
+
+    @pytest.mark.asyncio
     @pytest.mark.it('should retrieve list contents as html as default with output as multiple msgs - alternative property')
-    def test_multi_html_alt(self): pass
-    @pytest.mark.skip(reason='multi output compatibility is implemented but needs a dedicated sequence assertion in the pytest bridge')
+    async def test_multi_html_alt(self):
+        msgs = await run_flow_for_seconds(
+            [{"id": "0", "type": "tab"}, {"id": "1", "z": "0", "type": "html", "property": "html", "tag": "li", "as": "multi", "wires": [["2"]]}, {"id": "2", "z": "0", "type": "test-once"}],
+            [{"html": "<ol><li>Blue</li><li>Red</li></ol>"}], 0.2)
+        assert [msg["html"] for msg in msgs] == ["Blue", "Red"]
+
+    @pytest.mark.asyncio
     @pytest.mark.it('should retrieve list contents as text with output as multiple msgs ')
-    def test_multi_text(self): pass
-    @pytest.mark.skip(reason='multi output compatibility is implemented but needs a dedicated sequence assertion in the pytest bridge')
+    async def test_multi_text(self):
+        msgs = await run_flow_for_seconds(
+            [{"id": "0", "type": "tab"}, {"id": "1", "z": "0", "type": "html", "tag": "li", "ret": "text", "as": "multi", "wires": [["2"]]}, {"id": "2", "z": "0", "type": "test-once"}],
+            [{"payload": "<ol><li>Blue</li><li>Red</li></ol>"}], 0.2)
+        assert [msg["payload"] for msg in msgs] == ["Blue", "Red"]
+
+    @pytest.mark.asyncio
     @pytest.mark.it('should retrieve an attribute from a tag')
-    def test_multi_attr(self): pass
-    @pytest.mark.skip(reason='multi output compatibility is implemented but needs a dedicated sequence assertion in the pytest bridge')
+    async def test_multi_attr(self):
+        msgs = await run_flow_for_seconds(
+            [{"id": "0", "type": "tab"}, {"id": "1", "z": "0", "type": "html", "tag": "img", "ret": "attr", "as": "multi", "wires": [["2"]]}, {"id": "2", "z": "0", "type": "test-once"}],
+            [{"payload": '<div><img src="a.png"><img src="b.png"></div>'}], 0.2)
+        assert [msg["payload"]["src"] for msg in msgs] == ["a.png", "b.png"]
+
+    @pytest.mark.asyncio
     @pytest.mark.it('should not reuse message')
-    def test_multi_reuse(self): pass
+    async def test_multi_reuse(self):
+        msgs = await run_flow_for_seconds(
+            [{"id": "0", "type": "tab"}, {"id": "1", "z": "0", "type": "html", "tag": "li", "as": "multi", "wires": [["2"]]}, {"id": "2", "z": "0", "type": "test-once"}],
+            [{"payload": "<ol><li>Blue</li><li>Red</li></ol>", "marker": "keep"}], 0.2)
+        assert msgs[0] is not msgs[1]
+        assert all(msg["marker"] == "keep" for msg in msgs)
 
 @pytest.mark.describe('HTML node')
 class TestHtmlNode5012:
@@ -119,21 +144,20 @@ class TestHtmlNode5012:
 
 @pytest.mark.describe('HTML node multiple messages')
 class TestHtmlNodeMultiple5012:
-    @pytest.mark.skip(reason='Multiple-output ordering is not exposed by the pytest bridge')
+    @pytest.mark.asyncio
     @pytest.mark.it('should not encode non-ASCII characters in html with output as multiple msgs')
-    def test_multi_html_non_ascii(self):
-        pass
-
-@pytest.mark.describe('HTML node multiple messages')
-class TestHtmlNodeMultiple5012More:
-    @pytest.mark.skip(reason='Multiple-output ordering is not exposed by the pytest bridge')
-    @pytest.mark.it('should exclude script, style and comment contents when retrieving text as multiple msgs')
-    def test_multi_text_excludes_non_text_nodes(self):
-        pass
+    async def test_multi_html_non_ascii(self):
+        msgs = await run_flow_for_seconds(
+            [{"id": "0", "type": "tab"}, {"id": "1", "z": "0", "type": "html", "tag": "p", "as": "multi", "wires": [["2"]]}, {"id": "2", "z": "0", "type": "test-once"}],
+            [{"payload": "<div><p>café</p><p>日本語</p></div>"}], 0.2)
+        assert [msg["payload"] for msg in msgs] == ["café", "日本語"]
 
 @pytest.mark.describe('HTML node')
-class TestHtmlNode5012More:
-    @pytest.mark.skip(reason='Multiple-output ordering is not exposed by the pytest bridge')
+class TestHtmlNodeMultiple5012More:
+    @pytest.mark.asyncio
     @pytest.mark.it('should exclude script, style and comment contents when retrieving text as multiple msgs')
-    def test_multi_text_excludes_non_text_nodes_flat(self):
-        pass
+    async def test_multi_text_excludes_non_text_nodes(self):
+        msgs = await run_flow_for_seconds(
+            [{"id": "0", "type": "tab"}, {"id": "1", "z": "0", "type": "html", "tag": "p", "ret": "text", "as": "multi", "wires": [["2"]]}, {"id": "2", "z": "0", "type": "test-once"}],
+            [{"payload": "<p>one<script>s()</script></p><p><style>.b{}</style>two</p>"}], 0.2)
+        assert [msg["payload"] for msg in msgs] == ["one", "two"]

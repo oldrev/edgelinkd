@@ -122,8 +122,9 @@ impl HtmlNode {
             drop(guard);
             self.fan_out_one(Envelope { port: 0, msg }, CancellationToken::new()).await
         } else {
-            let count = values.len();
             let id = guard.id().unwrap_or_else(crate::runtime::model::Msg::generate_id);
+            drop(guard);
+            let count = values.len();
             let mut outputs = Vec::with_capacity(count);
             for (index, value) in values.into_iter().enumerate() {
                 let out = if index == 0 { msg.clone() } else { msg.deep_clone(true).await };
@@ -139,7 +140,6 @@ impl HtmlNode {
                 drop(out_guard);
                 outputs.push(Envelope { port: 0, msg: out });
             }
-            drop(guard);
             self.fan_out_many(outputs.into_iter().collect(), CancellationToken::new()).await
         }
     }

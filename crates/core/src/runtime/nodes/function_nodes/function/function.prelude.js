@@ -658,10 +658,18 @@ const RED = (function () {
         var result = null;
         var msgPropParts = normalisePropertyExpression(expr, msg);
         msgPropParts.reduce(function (obj, key) {
+            if (isUnsafeProperty(key) && !hasOwnProperty.call(obj, key)) {
+                result = undefined;
+                return result;
+            }
             result = (typeof obj[key] !== "undefined" ? obj[key] : undefined);
             return result;
         }, msg);
         return result;
+    }
+
+    function isUnsafeProperty(key) {
+        return key === '__proto__' || key === 'constructor' || key === 'prototype';
     }
 
     /**
@@ -693,6 +701,9 @@ const RED = (function () {
                 return false;
             }
             key = msgPropParts[i];
+            if (isUnsafeProperty(key)) {
+                return false;
+            }
             if (typeof key === 'string' || (typeof key === 'number' && !Array.isArray(obj))) {
                 if (hasOwnProperty.call(obj, key)) {
                     if (length > 1 && ((typeof obj[key] !== "object" && typeof obj[key] !== "function") || obj[key] === null)) {
@@ -730,6 +741,9 @@ const RED = (function () {
             }
         }
         key = msgPropParts[length - 1];
+        if (isUnsafeProperty(key)) {
+            return false;
+        }
         if (obj === null || (typeof obj !== 'object' && typeof obj !== 'function')) {
             return false;
         }

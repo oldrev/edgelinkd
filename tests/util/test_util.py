@@ -1786,27 +1786,31 @@ class TestAdditional15:
 
 @pytest.mark.describe('@node-red/util/util')
 class TestUtil5012:
-    @pytest.mark.skip(reason='The new upstream prototype-pollution utility cases require direct JS object identity checks not exposed by the pytest bridge')
+    @pytest.mark.asyncio
     @pytest.mark.it('getObjectProperty does not allow a read-then-write to pollute Object.prototype')
-    def test_get_object_property_pollution(self):
-        pass
+    async def test_get_object_property_pollution(self):
+        assert await _value("(function(){var store={profiles:{alice:{name:'Alice'}}};var msg={payload:{field:'polluted',value:'bad'}};msg.profile=RED.util.getObjectProperty(store,'profiles[\\\"__proto__\\\"]');RED.util.setMessageProperty(msg,'profile[msg.payload.field]',msg.payload.value);return typeof ({}).polluted==='undefined';})()") is True
 
-    @pytest.mark.skip(reason='The new upstream prototype-pollution utility cases require direct JS object identity checks not exposed by the pytest bridge')
+    @pytest.mark.asyncio
     @pytest.mark.it('getObjectProperty does not return an object prototype or constructor')
-    def test_get_object_property_prototype(self):
-        pass
+    async def test_get_object_property_prototype(self):
+        assert await _value("(function(){var obj={a:{b:'foo'}};return RED.util.getObjectProperty(obj,'__proto__')===undefined && RED.util.getObjectProperty(obj,'a.__proto__')===undefined && RED.util.getObjectProperty(obj,'a.constructor')===undefined && RED.util.getObjectProperty('abc','constructor')===undefined;})()") is True
 
-    @pytest.mark.skip(reason='The new upstream prototype-pollution utility cases require direct JS object identity checks not exposed by the pytest bridge')
+    @pytest.mark.asyncio
     @pytest.mark.it('getObjectProperty returns own properties that use unsafe key names')
-    def test_get_object_property_unsafe_keys(self):
-        pass
+    async def test_get_object_property_unsafe_keys(self):
+        assert await _value("(function(){var obj=JSON.parse('{\\\"a\\\":{\\\"__proto__\\\":\\\"foo\\\",\\\"constructor\\\":\\\"bar\\\",\\\"prototype\\\":\\\"baz\\\"}}');return [RED.util.getObjectProperty(obj,'a.__proto__'),RED.util.getObjectProperty(obj,'a.constructor'),RED.util.getObjectProperty(obj,'a.prototype')];})()") == ['foo','bar','baz']
 
-    @pytest.mark.skip(reason='The new upstream prototype-pollution utility cases require direct JS object identity checks not exposed by the pytest bridge')
+    @pytest.mark.asyncio
     @pytest.mark.it('setObjectProperty does not modify an object prototype via __proto__')
-    def test_set_object_property_proto(self):
-        pass
+    async def test_set_object_property_proto(self):
+        result = await _js("var obj={a:{}};var r=[RED.util.setObjectProperty(obj,'__proto__.polluted','bar'),RED.util.setObjectProperty(obj,'a.__proto__.polluted','bar')];msg.result=JSON.stringify({r:r,own:Object.prototype.hasOwnProperty.call(obj,'polluted'),safe:typeof ({}).polluted==='undefined'});")
+        assert result['r'] == [False, False]
+        assert result['own'] is False and result['safe'] is True
 
-    @pytest.mark.skip(reason='The new upstream prototype-pollution utility cases require direct JS object identity checks not exposed by the pytest bridge')
+    @pytest.mark.asyncio
     @pytest.mark.it('setObjectProperty does not modify an object prototype via constructor.prototype')
-    def test_set_object_property_constructor(self):
-        pass
+    async def test_set_object_property_constructor(self):
+        result = await _js("function Foo(){};var obj={a:{},fn:Foo,inst:new Foo()};var r=[RED.util.setObjectProperty(obj,'constructor.prototype.polluted','bar'),RED.util.setObjectProperty(obj,'a.constructor.prototype.polluted','bar'),RED.util.setObjectProperty(obj,'fn.prototype.polluted','bar')];msg.result=JSON.stringify({r:r,safe:typeof Foo.prototype.polluted==='undefined' && typeof ({}).polluted==='undefined'});")
+        assert result['r'] == [False, False, False]
+        assert result['safe'] is True

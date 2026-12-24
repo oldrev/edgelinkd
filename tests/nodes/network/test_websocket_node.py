@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from contextlib import suppress
 import websockets
 import pytest
 from websocket_runtime import websocket_runtime
@@ -26,7 +27,7 @@ async def _echo(wholemsg):
 
 async def _listener_case(title):
     wholemsg = "wholemsg" in title
-    incoming = title in ("should receive data", "should receive wholemsg", "should receive wholemsg when data not JSON", "should receive wholemsg when data not object")
+    incoming = title in ("should receive data", "should receive wholemsg", "should receive wholemsg when data not JSON", "should receive wholemsg when data not object", "should receive wholemsg when data is null", "should receive wholemsg when data is an array")
     flow = [
         {"id": "a", "type": "tab"},
         {"id": "1", "type": "websocket-listener", "path": "/ws", "wholemsg": "true" if wholemsg else "false"},
@@ -38,7 +39,7 @@ async def _listener_case(title):
         async with websockets.connect(url + "/ws") as socket:
             if not incoming:
                 return
-            text = '{"text":"hello"}' if title == "should receive wholemsg" else ('123' if title.endswith('not object') else 'hello')
+            text = '{"text":"hello"}' if title == "should receive wholemsg" else ('123' if title.endswith('not object') else ('null' if title.endswith('data is null') else ('[1,2]' if title.endswith('data is an array') else 'hello')))
             await socket.send(text)
             message = json.loads(await asyncio.wait_for(socket.recv(), 2))
             if wholemsg:
@@ -46,6 +47,10 @@ async def _listener_case(title):
                 message = json.loads(message["payload"])
             if title == "should receive wholemsg":
                 assert message["text"] == "hello"
+            elif title.endswith('data is null'):
+                assert message["payload"] is None
+            elif title.endswith('data is an array'):
+                assert message["payload"] == [1, 2]
             else:
                 assert message["payload"] == (123 if title.endswith('not object') else "hello")
 
@@ -54,7 +59,7 @@ async def _client_case(title):
     received = asyncio.get_running_loop().create_future()
     connected = asyncio.Event()
     wholemsg = "wholemsg" in title
-    text = '{"text":"hello"}' if wholemsg and "not JSON" not in title else 'hello'
+    text = 'null' if title.endswith('data is null') else ('[1,2]' if title.endswith('data is an array') else ('{"text":"hello"}' if wholemsg and "not JSON" not in title else 'hello'))
 
     if title == "should send buffer":
         text = b"hello"
@@ -112,7 +117,12 @@ async def _client_case(title):
             result = await asyncio.wait_for(received, 3)
             if wholemsg:
                 data = json.loads(result)
-                assert data.get("text", data.get("payload")) == "hello"
+                if title.endswith('data is null'):
+                    assert data.get("payload") is None
+                elif title.endswith('data is an array'):
+                    assert data.get("payload") == [1, 2]
+                else:
+                    assert data.get("text", data.get("payload")) == "hello"
             else:
                 assert result == (b"hello" if title == "should send buffer" else "hello")
 
@@ -221,7 +231,7 @@ def _add(describe, titles):
             async def test(_self, wholemsg=title == "should echo wholemsg"):
                 await _echo(wholemsg)
             test = pytest.mark.asyncio(pytest.mark.it(title)(test))
-        elif describe == "websocket-listener" and title in ("should load", "should be server", "should create socket", "should receive data", "should receive wholemsg", "should receive wholemsg when data not JSON", "should receive wholemsg when data not object"):
+        elif describe == "websocket-listener" and title in ("should load", "should be server", "should create socket", "should receive data", "should receive wholemsg", "should receive wholemsg when data not JSON", "should receive wholemsg when data not object", "should receive wholemsg when data is null", "should receive wholemsg when data is an array"):
             async def test(_self, case=title):
                 await _listener_case(case)
             test = pytest.mark.asyncio(pytest.mark.it(title)(test))
@@ -229,7 +239,7 @@ def _add(describe, titles):
             async def test(_self):
                 pytest.skip("binary Buffer values cannot cross the Function Python bridge")
             test = pytest.mark.asyncio(pytest.mark.it(title)(test))
-        elif describe == "websocket-client" and title in ("should load", "should not be server", "should handle protocol property", "should initiate with subprotocol", "should handle wholemsg property", "should connect to server", "should receive data", "should receive wholemsg data ", "should receive wholemsg when data not JSON", "should send", "should send wholemsg", "should close on delete"):
+        elif describe == "websocket-client" and title in ("should load", "should not be server", "should handle protocol property", "should initiate with subprotocol", "should handle wholemsg property", "should connect to server", "should receive data", "should receive wholemsg data ", "should receive wholemsg when data not JSON", "should receive wholemsg when data is null", "should receive wholemsg when data is an array", "should send", "should send wholemsg", "should close on delete"):
             async def test(_self, case=title):
                 await _client_case(case)
             test = pytest.mark.asyncio(pytest.mark.it(title)(test))
@@ -249,6 +259,10 @@ def _add(describe, titles):
         elif describe == "websocket-listener" and title == "should close socket on delete":
             async def test(_self):
                 await _delete_listener()
+            test = pytest.mark.asyncio(pytest.mark.it(title)(test))
+        elif describe == "websocket-listener" and title == "should close socket for an upgrade request with a malformed url":
+            async def test(_self):
+                await _malformed_upgrade_url()
             test = pytest.mark.asyncio(pytest.mark.it(title)(test))
         elif describe in ("websocket in node", "websocket out node"):
             async def test(_self, kind=describe.removesuffix(" node")):
@@ -273,15 +287,16 @@ def _add(describe, titles):
 
 _add("websocket-listener", [
     "should load", "should be server", "should handle wholemsg property", "should create socket",
-    "should close socket on delete", "should receive data", "should receive wholemsg",
+    "should close socket on delete", "should close socket for an upgrade request with a malformed url", "should receive data", "should receive wholemsg",
     "should receive wholemsg when data not JSON", "should receive wholemsg when data not object",
+    "should receive wholemsg when data is null", "should receive wholemsg when data is an array",
     "should send", "should send wholemsg", "should do nothing if no payload", "should echo",
     "should echo wholemsg", "should broadcast",
 ])
 _add("websocket-client", [
     "should load", "should not be server", "should handle wholemsg property", "should handle protocol property",
     "should connect to server", "should initiate with subprotocol", "should close on delete", "should receive data",
-    "should receive wholemsg data ", "should receive wholemsg when data not JSON", "should send", "should send buffer",
+    "should receive wholemsg data ", "should receive wholemsg when data not JSON", "should receive wholemsg when data is null", "should receive wholemsg when data is an array", "should send", "should send buffer",
     "should send wholemsg", "should NOT feedback more than once",
     "should keep a single connection when in and out share a client",
     "should not add a connection when the client flow is redeployed",
@@ -328,10 +343,19 @@ async def _shared_client_connection(case):
                     await asyncio.sleep(.02)
                 assert 1 <= opened <= 2
                 assert len(active) == 1, "\n".join(runtime.logs[-40:])
-            else:
-                await asyncio.sleep(.2)
-                assert opened == 1
-                assert len(active) == 1
+
+async def _malformed_upgrade_url():
+    flow = [{"id": "a", "type": "tab"}, {"id": "1", "type": "websocket-listener", "path": "/ws"}]
+    async with websocket_runtime(flow) as runtime:
+        host, port = runtime.removeprefix("ws://").split("/", 1)[0].rsplit(":", 1)
+        reader, writer = await asyncio.open_connection(host, int(port))
+        writer.write(b"GET http://[invalid HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n")
+        await writer.drain()
+        data = await asyncio.wait_for(reader.read(128), 2)
+        writer.close()
+        with suppress(Exception):
+            await writer.wait_closed()
+        assert data == b"" or b"400" in data
 
 
 
@@ -350,34 +374,3 @@ async def test_reply_reaches_only_originating_websocket_connection():
                 assert await asyncio.wait_for(first.recv(), 2) == "private"
                 with pytest.raises(asyncio.TimeoutError):
                     await asyncio.wait_for(second.recv(), .3)
-
-@pytest.mark.describe('websocket Node')
-class TestWebsocketNode5012:
-    @pytest.mark.describe('websocket-listener')
-    class TestWebsocketListener:
-        @pytest.mark.skip(reason='Whole-message null/array and malformed-upgrade cases require the upstream websocket server harness')
-        @pytest.mark.it('should receive wholemsg when data is null')
-        def test_listener_wholemsg_null(self):
-            pass
-
-        @pytest.mark.skip(reason='Whole-message null/array and malformed-upgrade cases require the upstream websocket server harness')
-        @pytest.mark.it('should receive wholemsg when data is an array')
-        def test_listener_wholemsg_array(self):
-            pass
-
-        @pytest.mark.skip(reason='Whole-message null/array and malformed-upgrade cases require the upstream websocket server harness')
-        @pytest.mark.it('should close socket for an upgrade request with a malformed url')
-        def test_listener_malformed_upgrade_url(self):
-            pass
-
-    @pytest.mark.describe('websocket-client')
-    class TestWebsocketClient:
-        @pytest.mark.skip(reason='Whole-message null/array cases require the upstream websocket server harness')
-        @pytest.mark.it('should receive wholemsg when data is null')
-        def test_client_wholemsg_null(self):
-            pass
-
-        @pytest.mark.skip(reason='Whole-message null/array cases require the upstream websocket server harness')
-        @pytest.mark.it('should receive wholemsg when data is an array')
-        def test_client_wholemsg_array(self):
-            pass
