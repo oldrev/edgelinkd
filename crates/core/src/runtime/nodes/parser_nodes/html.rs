@@ -71,7 +71,19 @@ impl HtmlNode {
     fn value(element: ElementRef<'_>, ret: HtmlReturn, chr: &str) -> Variant {
         match ret {
             HtmlReturn::Html => Variant::String(element.inner_html().trim().to_string()),
-            HtmlReturn::Text => Variant::String(element.text().collect::<String>()),
+            HtmlReturn::Text => {
+                let mut text = element.inner_html();
+                text =
+                    regex::Regex::new(r"(?is)<!--.*?-->|<script\b[^>]*>.*?</script\s*>|<style\b[^>]*>.*?</style\s*>")
+                        .expect("valid HTML text filter")
+                        .replace_all(&text, "")
+                        .into_owned();
+                text = regex::Regex::new(r"(?is)<[^>]+>")
+                    .expect("valid HTML tag filter")
+                    .replace_all(&text, "")
+                    .into_owned();
+                Variant::String(text)
+            }
             HtmlReturn::Attr => Variant::Object(
                 element.value().attrs().map(|(k, v)| (k.to_string(), Variant::String(v.to_string()))).collect(),
             ),

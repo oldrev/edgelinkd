@@ -123,21 +123,29 @@ fn resolve_storage_base_dir(options: &LocalFileSystemOptions) -> crate::Result<P
 }
 
 /// The path a scope is stored at, without the `.json` suffix — Node-RED's `getStoragePath`.
-fn storage_path(storage_base_dir: &Path, scope: &str) -> PathBuf {
-    match scope.split_once(':') {
+fn valid_scope_segment(segment: &str) -> bool {
+    !segment.is_empty() && segment != "." && segment != ".." && !segment.contains(['/', '\\', '\0'])
+}
+
+fn storage_path(storage_base_dir: &Path, scope: &str) -> crate::Result<PathBuf> {
+    let path = match scope.split_once(':') {
         // A node scope is `"<node id>:<flow id>"`, so the flow directory comes first.
-        Some((node_id, flow_id)) => storage_base_dir.join(flow_id).join(node_id),
+        Some((node_id, flow_id)) if valid_scope_segment(node_id) && valid_scope_segment(flow_id) => {
+            storage_base_dir.join(flow_id).join(node_id)
+        }
         None if scope == GLOBAL_CONTEXT_NAME => storage_base_dir.join(GLOBAL_CONTEXT_NAME).join(scope),
         // Anything else is a flow scope, which lives in `flow.json` inside its own directory.
-        None => storage_base_dir.join(scope).join(FLOW_CONTEXT_FILE),
-    }
+        None if valid_scope_segment(scope) => storage_base_dir.join(scope).join(FLOW_CONTEXT_FILE),
+        _ => return Err(EdgelinkError::InvalidOperation(format!("Invalid context scope: {scope}")).into()),
+    };
+    Ok(path)
 }
 
 /// The file a scope is stored in.
-fn storage_file(storage_base_dir: &Path, scope: &str) -> PathBuf {
-    let mut path = storage_path(storage_base_dir, scope).into_os_string();
+fn storage_file(storage_base_dir: &Path, scope: &str) -> crate::Result<PathBuf> {
+    let mut path = storage_path(storage_base_dir, scope)?.into_os_string();
     path.push(".json");
-    PathBuf::from(path)
+    Ok(PathBuf::from(path))
 }
 
 /// Read a scope straight from disk.
@@ -146,7 +154,7 @@ fn storage_file(storage_base_dir: &Path, scope: &str) -> PathBuf {
 /// missing file and an empty one. A file that exists but does not hold valid JSON is an error,
 /// exactly as upstream reports `context.localfilesystem.invalid-json`.
 async fn load_scope(storage_base_dir: &Path, scope: &str) -> crate::Result<Option<Variant>> {
-    let path = storage_file(storage_base_dir, scope);
+    let path = storage_file(storage_base_dir, scope)?;
     match fs::read_to_string(&path).await {
         // Node-RED tests the content for emptiness before parsing, so `""` is "nothing stored".
         Ok(content) if content.is_empty() => Ok(None),
@@ -284,7 +292,7 @@ impl InnerStore {
         let _guard = self.write_chain.lock().await;
         for scope in scopes {
             let value = snapshot.get(&scope).cloned().unwrap_or_else(Variant::empty_object);
-            write_scope(&storage_path(&self.storage_base_dir, &scope), &value).await?;
+            write_scope(&storage_path(&self.storage_base_dir, &scope)?, &value).await?;
         }
         Ok(())
     }
@@ -304,7 +312,7 @@ impl InnerStore {
             .into());
         }
         update(&mut root)?;
-        write_scope(&storage_path(&self.storage_base_dir, scope), &root).await
+        write_scope(&storage_path(&self.storage_base_dir, scope)?, &root).await
     }
 }
 
@@ -506,7 +514,7 @@ impl ContextStore for LocalFileSystemContextStore {
         let mut root = load_scope(&self.inner.storage_base_dir, scope).await?.unwrap_or_else(Variant::empty_object);
         let removed =
             root.as_object_mut().and_then(|map| map.remove_segs_property(path)).ok_or(EdgelinkError::OutOfRange)?;
-        write_scope(&storage_path(&self.inner.storage_base_dir, scope), &root).await?;
+        write_scope(&storage_path(&self.inner.storage_base_dir, scope)?, &root).await?;
         Ok(removed)
     }
 
@@ -515,7 +523,7 @@ impl ContextStore for LocalFileSystemContextStore {
         if let Some(cache) = &self.inner.cache {
             cache.delete(scope).await?;
         }
-        match fs::remove_file(storage_file(&self.inner.storage_base_dir, scope)).await {
+        match fs::remove_file(storage_file(&self.inner.storage_base_dir, scope)?).await {
             Ok(()) => Ok(()),
             // Node-RED's `fs.remove` ignores a file that is not there.
             Err(e) if e.kind() == ErrorKind::NotFound => Ok(()),
@@ -791,7 +799,7 @@ mod tests {
     async fn test_it_should_load_contexts_into_the_cache() {
         let t = TestStore::new(true).await;
         for (scope, value) in [("global", "global"), ("flow", "flow"), ("node:flow", "node")] {
-            let path = storage_file(&t.base_dir(), scope);
+            let path = storage_file(&t.base_dir(), scope).unwrap();
             fs::create_dir_all(path.parent().unwrap()).await.unwrap();
             fs::write(&path, format!(r#"{{"key":"{value}"}}"#)).await.unwrap();
         }
@@ -799,7 +807,7 @@ mod tests {
 
         // The files are read into the cache, so removing them does not lose the values.
         for scope in ["global", "flow", "node:flow"] {
-            fs::remove_file(storage_file(&t.base_dir(), scope)).await.unwrap();
+            fs::remove_file(storage_file(&t.base_dir(), scope).unwrap()).await.unwrap();
         }
         assert_eq!(get(&*t.store, "global", "key").await.unwrap(), "global".into());
         assert_eq!(get(&*t.store, "flow", "key").await.unwrap(), "flow".into());
@@ -815,7 +823,7 @@ mod tests {
         assert_eq!(get(&*t.store, GLOBAL_CONTEXT_NAME, "foo").await.unwrap(), "bar".into());
         t.store.close().await.unwrap();
 
-        let content = fs::read_to_string(storage_file(&t.base_dir(), GLOBAL_CONTEXT_NAME)).await.unwrap();
+        let content = fs::read_to_string(storage_file(&t.base_dir(), GLOBAL_CONTEXT_NAME).unwrap()).await.unwrap();
         assert_eq!(serde_json::from_str::<serde_json::Value>(&content).unwrap(), json!({ "foo": "bar" }));
     }
 
@@ -834,7 +842,7 @@ mod tests {
         let t = TestStore::with_options(json!({ "cache": true, "flushInterval": 2 })).await;
         let (flow_a, flow_b) = (eid(0xa1), eid(0xb1));
         for (scope, value) in [(flow_a.to_string(), "flowA"), (flow_b.to_string(), "flowB")] {
-            let path = storage_file(&t.base_dir(), &scope);
+            let path = storage_file(&t.base_dir(), &scope).unwrap();
             fs::create_dir_all(path.parent().unwrap()).await.unwrap();
             fs::write(&path, format!(r#"{{"key":"{value}"}}"#)).await.unwrap();
         }

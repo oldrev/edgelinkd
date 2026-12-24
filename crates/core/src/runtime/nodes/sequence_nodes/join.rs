@@ -307,6 +307,7 @@ impl JoinNode {
             && !force_remove
             && group.header.get("complete").is_none();
         if retain {
+            group.header = Msg::default();
             state.groups.insert(id.to_owned(), group);
         }
         match output {
@@ -368,6 +369,7 @@ impl JoinNode {
             return Ok(JoinWork { output: Some(msg.clone()), completed: vec![handle], failed: None });
         };
         let id = parts.get("id").map(js_string).unwrap_or_else(|| "undefined".into());
+        let reset_header = state.groups.contains_key(&id) && self.config.mode == "custom" && *self.config.accumulate;
         let group = state.groups.entry(id.clone()).or_insert_with(|| JoinGroup {
             messages: vec![],
             header: msg.clone(),
@@ -381,6 +383,9 @@ impl JoinNode {
             array_length: 1,
             deadline: None,
         });
+        if reset_header {
+            group.header = msg.clone();
+        }
         if group.count == 0 {
             group.count = parts.get("count").and_then(Variant::as_u64).unwrap_or(0) as usize;
         }
