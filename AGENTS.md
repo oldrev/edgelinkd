@@ -119,6 +119,8 @@ missing `it()` for an out-of-scope feature as a decision to record, not work to 
     `log::warn!`, a silent no-op or a fabricated value. The fallback that turns an
     unregistered node type into the `unknown` node (`crates/core/src/runtime/flow.rs`) is a
     backstop, not a pattern to extend.
+11. **Avoid casual use of `unwrap`, `expect`, `panic`, and `unsafe`.** Use them only when the
+    invariant is explicit and the use is justified by the surrounding code.
 
 ## Orientation
 

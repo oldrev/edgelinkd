@@ -11,9 +11,10 @@ Thank you for considering contributing to EdgeLink! We appreciate your interest 
    - [Pull Requests](#pull-requests)
 3. [Development Setup](#development-setup)
 4. [Coding Guidelines](#coding-guidelines)
-5. [Commit Guidelines](#commit-guidelines)
-6. [Issue and Pull Request Labels](#issue-and-pull-request-labels)
-7. [Community](#community)
+5. [AI-Assisted Contributions](#ai-assisted-contributions)
+6. [Commit Guidelines](#commit-guidelines)
+7. [Issue and Pull Request Labels](#issue-and-pull-request-labels)
+8. [Community](#community)
 
 ## Code of Conduct
 
@@ -86,6 +87,23 @@ To set up your development environment, follow these steps:
 - **Follow the existing code style**. Consistency is key.
 - **Write clear and concise code**. Comment your code where necessary.
 - **Write tests** for your code and ensure all tests pass before submitting a pull request.
+
+## AI-Assisted Contributions
+
+AI-assisted development tools are permitted. However, contributors remain fully responsible for all submitted code, regardless of how it was produced.
+
+By submitting a pull request, you confirm that:
+
+- You have personally reviewed and understood the submitted changes.
+- You can explain the implementation and answer technical questions.
+- You have verified the changes through appropriate testing.
+- You are responsible for the originality, licensing, and correctness of the contribution.
+
+Submitting unreviewed AI-generated code or using maintainers as an unpaid debugging and verification service is not acceptable.
+
+Maintainers reserve the right to close contributions that are excessively large, insufficiently justified, outside the project's design direction, or too costly to review relative to their expected value.
+
+Thank you for respecting the time and effort required to maintain open-source software.
 
 ## Releases
 
