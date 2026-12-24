@@ -4,8 +4,8 @@
     {
       "name": "master",
       "ref": "master",
-      "commit": "fd0933d4d8319f1b9e518b4286a68faa4794fdeb",
-      "generated_at": "2026-12-24T05:15:18.960738Z",
+      "commit": "35a90601a40896ccc24702f51c64918ccabee764",
+      "generated_at": "2026-12-24T15:25:36.617510Z",
       "url": "reports/master.json",
       "totals": {
         "covered": 1606,
