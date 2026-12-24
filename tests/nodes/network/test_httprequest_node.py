@@ -812,3 +812,44 @@ class TestHttpRequestNode:
         async def test_0093(self):
             pass
 
+
+@pytest.mark.describe('HTTP Request Node')
+class TestHttpRequestNode5012:
+    @pytest.mark.describe('redirect-cookie')
+    class TestRedirectCookie:
+        @pytest.mark.describe('sensitive headers')
+        class TestSensitiveHeaders:
+            @pytest.mark.skip(reason='Cross-host redirect header assertions require the upstream multi-server HTTP harness')
+            @pytest.mark.it('should not send basic auth to the different domain when redirected')
+            def test_basic_auth_different_domain(self):
+                pass
+
+            @pytest.mark.skip(reason='Cross-host redirect header assertions require the upstream multi-server HTTP harness')
+            @pytest.mark.it('should not send bearer auth to the different domain when redirected')
+            def test_bearer_auth_different_domain(self):
+                pass
+
+            @pytest.mark.skip(reason='Cross-host redirect header assertions require the upstream multi-server HTTP harness')
+            @pytest.mark.it('should not send mixed-case Authorization/Cookie/Host headers to the different domain when redirected(msg.headers)')
+            def test_mixed_headers_message_different_domain(self):
+                pass
+
+            @pytest.mark.skip(reason='Cross-host redirect header assertions require the upstream multi-server HTTP harness')
+            @pytest.mark.it('should not send mixed-case Authorization/Cookie headers to the different domain when redirected(node headers)')
+            def test_mixed_headers_node_different_domain(self):
+                pass
+
+            @pytest.mark.skip(reason='Cross-host redirect header assertions require the upstream multi-server HTTP harness')
+            @pytest.mark.it('should send mixed-case Authorization/Cookie headers to the same domain when redirected')
+            def test_mixed_headers_same_domain(self):
+                pass
+
+            @pytest.mark.skip(reason='Cross-host redirect header assertions require the upstream multi-server HTTP harness')
+            @pytest.mark.it('should send basic auth to the same domain when redirected')
+            def test_basic_auth_same_domain(self):
+                pass
+
+        @pytest.mark.skip(reason='Concurrent redirect metadata requires the upstream cookie and redirect harness')
+        @pytest.mark.it('should not mix redirect information between concurrent requests')
+        def test_concurrent_redirect_information(self):
+            pass

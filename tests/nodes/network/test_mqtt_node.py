@@ -711,3 +711,10 @@ class TestMqttNodes:
             assert messages[0]["correlationData"] == {"$__el_type": "Buffer", "data": list(b"abc")}
             assert messages[0]["messageExpiryInterval"] == 2000
             assert messages[0]["payloadFormatIndicator"] is True
+
+@pytest.mark.describe('MQTT Nodes')
+class TestMqttNode5012:
+    @pytest.mark.skip(reason='MQTT broker subscription internals are not exposed by the pytest bridge')
+    @pytest.mark.it('should not modify Object.prototype when subscribing to an unsafe topic')
+    def test_unsafe_subscription_topic(self):
+        pass

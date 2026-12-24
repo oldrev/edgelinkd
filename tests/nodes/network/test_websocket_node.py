@@ -350,3 +350,34 @@ async def test_reply_reaches_only_originating_websocket_connection():
                 assert await asyncio.wait_for(first.recv(), 2) == "private"
                 with pytest.raises(asyncio.TimeoutError):
                     await asyncio.wait_for(second.recv(), .3)
+
+@pytest.mark.describe('websocket Node')
+class TestWebsocketNode5012:
+    @pytest.mark.describe('websocket-listener')
+    class TestWebsocketListener:
+        @pytest.mark.skip(reason='Whole-message null/array and malformed-upgrade cases require the upstream websocket server harness')
+        @pytest.mark.it('should receive wholemsg when data is null')
+        def test_listener_wholemsg_null(self):
+            pass
+
+        @pytest.mark.skip(reason='Whole-message null/array and malformed-upgrade cases require the upstream websocket server harness')
+        @pytest.mark.it('should receive wholemsg when data is an array')
+        def test_listener_wholemsg_array(self):
+            pass
+
+        @pytest.mark.skip(reason='Whole-message null/array and malformed-upgrade cases require the upstream websocket server harness')
+        @pytest.mark.it('should close socket for an upgrade request with a malformed url')
+        def test_listener_malformed_upgrade_url(self):
+            pass
+
+    @pytest.mark.describe('websocket-client')
+    class TestWebsocketClient:
+        @pytest.mark.skip(reason='Whole-message null/array cases require the upstream websocket server harness')
+        @pytest.mark.it('should receive wholemsg when data is null')
+        def test_client_wholemsg_null(self):
+            pass
+
+        @pytest.mark.skip(reason='Whole-message null/array cases require the upstream websocket server harness')
+        @pytest.mark.it('should receive wholemsg when data is an array')
+        def test_client_wholemsg_array(self):
+            pass

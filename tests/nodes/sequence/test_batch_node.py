@@ -591,3 +591,21 @@ class TestBatchNode:
                 {"topic": "TA", "payload": 2, "parts": {"id": "TA", "index": 2, "count": 3}},
             ], 3, max_pending=2)
             assert sorted(msg["payload"] for msg in msgs) == [0, 1, 2]
+
+@pytest.mark.describe('BATCH node')
+class TestBatchNode5012:
+    @pytest.mark.describe('mode: concat')
+    class TestConcat:
+        @pytest.mark.asyncio
+        @pytest.mark.it('should concat sequences with unsafe msg.parts.id values')
+        async def test_unsafe_parts_id(self):
+            node = {"type": "batch", "mode": "concat", "count": 0, "overlap": 0,
+                    "interval": 1, "allowEmptySequence": False,
+                    "topics": [{"topic": "TA"}, {"topic": "TB"}]}
+            msgs = await run_single_node_with_msgs_ntimes(node, [
+                {"topic": "TB", "payload": 0, "parts": {"id": "__proto__", "index": 0, "count": 2}},
+                {"topic": "TB", "payload": 1, "parts": {"id": "__proto__", "index": 1, "count": 2}},
+                {"topic": "TA", "payload": 2, "parts": {"id": "constructor", "index": 0, "count": 2}},
+                {"topic": "TA", "payload": 3, "parts": {"id": "constructor", "index": 1, "count": 2}},
+            ], 4)
+            assert [msg["payload"] for msg in msgs] == [2, 3, 0, 1]

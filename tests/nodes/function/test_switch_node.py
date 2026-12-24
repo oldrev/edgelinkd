@@ -1144,3 +1144,26 @@ async def test_switch_overflow_clears_other_groups_and_accepts_new_sequence():
     valid = [msg for msg in msgs if 'error' not in msg]
     assert len(valid) == 1 and valid[0]['payload'] == 'fresh'
     assert valid[0]['parts']['index'] == 0 and valid[0]['parts']['count'] == 1
+
+@pytest.mark.describe('switch Node')
+class TestSwitchNode5012:
+    @pytest.mark.asyncio
+    @pytest.mark.it('should handle a sequence with an unsafe msg.parts.id when repairing')
+    async def test_unsafe_parts_id_when_repairing(self):
+        flows = [
+            {"id": "100", "type": "tab"},
+            {"id": "1", "z": "100", "type": "switch", "property": "payload",
+             "rules": [{"t": "nnull"}], "repair": True, "outputs": 1, "wires": [["2"]]},
+            {"id": "2", "z": "100", "type": "test-once"},
+        ]
+        inputs = [
+            {"payload": 1, "parts": {"id": "__proto__", "index": 0, "count": 2}},
+            {"payload": 2, "parts": {"id": "__proto__", "index": 1, "count": 2}},
+            {"payload": 1, "parts": {"id": "constructor", "index": 0, "count": 2}},
+            {"payload": 2, "parts": {"id": "constructor", "index": 1, "count": 2}},
+        ]
+        msgs = await run_flow_for_seconds(flows, inputs, 0.1)
+        assert len(msgs) == 4
+        assert [msg["parts"]["index"] for msg in msgs] == [0, 1, 0, 1]
+        assert [msg["parts"]["count"] for msg in msgs] == [2, 2, 2, 2]
+        assert len({msg["parts"]["id"] for msg in msgs}) == 2

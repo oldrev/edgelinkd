@@ -91,3 +91,49 @@ class TestHtmlNodeMultiple:
     @pytest.mark.skip(reason='multi output compatibility is implemented but needs a dedicated sequence assertion in the pytest bridge')
     @pytest.mark.it('should not reuse message')
     def test_multi_reuse(self): pass
+
+@pytest.mark.describe('HTML node')
+class TestHtmlNode5012:
+    @pytest.mark.asyncio
+    @pytest.mark.it('should exclude script, style and comment contents when retrieving text')
+    async def test_text_excludes_non_text_nodes(self):
+        html = '<div>before<script>bad()</script><!-- hidden --><style>.x{}</style>after</div>'
+        msgs = await run_single_node_with_msgs_ntimes(
+            {"type": "html", "ret": "text", "tag": "div"}, [{"payload": html}], 1)
+        assert msgs[0]["payload"] == ["beforeafter"]
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should not encode non-ASCII characters in returned html')
+    async def test_html_preserves_non_ascii(self):
+        msgs = await run_single_node_with_msgs_ntimes(
+            {"type": "html", "ret": "html", "tag": "div"}, [{"payload": "<div>café</div>"}], 1)
+        assert "café" in msgs[0]["payload"][0]
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should not modify character references in comments in returned html')
+    async def test_html_preserves_comment_references(self):
+        msgs = await run_single_node_with_msgs_ntimes(
+            {"type": "html", "ret": "html", "tag": "div"},
+            [{"payload": "<div><!-- &#xE9; --><span>x</span></div>"}], 1)
+        assert "<!-- &#xE9; -->" in msgs[0]["payload"][0]
+
+@pytest.mark.describe('HTML node multiple messages')
+class TestHtmlNodeMultiple5012:
+    @pytest.mark.skip(reason='Multiple-output ordering is not exposed by the pytest bridge')
+    @pytest.mark.it('should not encode non-ASCII characters in html with output as multiple msgs')
+    def test_multi_html_non_ascii(self):
+        pass
+
+@pytest.mark.describe('HTML node multiple messages')
+class TestHtmlNodeMultiple5012More:
+    @pytest.mark.skip(reason='Multiple-output ordering is not exposed by the pytest bridge')
+    @pytest.mark.it('should exclude script, style and comment contents when retrieving text as multiple msgs')
+    def test_multi_text_excludes_non_text_nodes(self):
+        pass
+
+@pytest.mark.describe('HTML node')
+class TestHtmlNode5012More:
+    @pytest.mark.skip(reason='Multiple-output ordering is not exposed by the pytest bridge')
+    @pytest.mark.it('should exclude script, style and comment contents when retrieving text as multiple msgs')
+    def test_multi_text_excludes_non_text_nodes_flat(self):
+        pass

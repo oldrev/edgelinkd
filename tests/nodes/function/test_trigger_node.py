@@ -836,3 +836,17 @@ class TestTriggerNode:
             msgs = await run_flow_with_msgs_ntimes(
                 flows, [{"nid": "1", "msg": {"seq": 0, "payload": "A", "reset": True}}], 1, timeout=0.5)
             assert msgs[0]["payload"] == "A"
+
+
+@pytest.mark.describe('trigger node')
+class TestTriggerNode5012:
+    @pytest.mark.asyncio
+    @pytest.mark.it('should handle unsafe topic names without modifying Object.prototype')
+    async def test_unsafe_topic_names(self):
+        node = {"type": "trigger", "bytopic": "topic", "op1": "", "op2": "",
+                "op1type": "nul", "op2type": "pay", "duration": "30"}
+        msgs = await run_single_node_with_msgs_ntimes(node, [
+            {"topic": "__proto__", "payload": {"user": "admin", "scope": "*"}},
+            {"topic": "constructor", "payload": "b"},
+        ], 2)
+        assert [msg["topic"] for msg in msgs] == ["__proto__", "constructor"]

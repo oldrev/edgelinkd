@@ -256,3 +256,21 @@ class TestSortNode:
                                       (_part(2, 5, "C", 0, 2), 1000), (_part(3, 2, "B", 1, 2), 1200),
                                       (_part(4, 4, "C", 1, 2), 1500)], [1000, 1200, 1500, 1200, 1500])
             assert [msg["seq"] for msg in out if "error" in msg] == [0]
+
+@pytest.mark.describe('SORT node')
+class TestSortNode5012:
+    @pytest.mark.asyncio
+    @pytest.mark.it('should sort a sequence with an unsafe msg.parts.id')
+    async def test_unsafe_parts_id(self):
+        node = {"type": "sort", "order": "ascending", "as_num": False,
+                "targetType": "seq", "seqKey": "payload", "seqKeyType": "msg"}
+        msgs = await run_single_node_with_msgs_ntimes(node, [
+            {"payload": "B", "parts": {"id": "__proto__", "index": 0, "count": 2}},
+            {"payload": "A", "parts": {"id": "__proto__", "index": 1, "count": 2}},
+            {"payload": "B", "parts": {"id": "constructor", "index": 0, "count": 2}},
+            {"payload": "A", "parts": {"id": "constructor", "index": 1, "count": 2}},
+        ], 4)
+        assert [f'{msg["parts"]["id"]}:{msg["payload"]}' for msg in msgs] == [
+            "__proto__:A", "__proto__:B", "constructor:A", "constructor:B"]
+
+

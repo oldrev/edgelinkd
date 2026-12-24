@@ -1783,3 +1783,30 @@ class TestAdditional15:
     @pytest.mark.it('returns a result that downstream code can call hasOwnProperty on')
     async def test_additional_0015(self):
         assert await _value('(function(){var r=RED.util.evaluateJSONataExpression(RED.util.prepareJSONataExpression(\'{"list":items.{"v":n}}\',node),{payload:{a:1,b:2},items:[{n:1},{n:2}]});function ok(v,seen){if(v===null||typeof v!==\'object\'||seen.has(v))return true;seen.add(v);if(Array.isArray(v))return v.every(x=>ok(x,seen));if(Object.getPrototypeOf(v)!==Object.prototype)return false;return Object.keys(v).every(k=>ok(v[k],seen));}return ok(r,new WeakSet()) && (r==null || typeof r!==\'object\' || r.hasOwnProperty(Object.keys(r)[0]||\'x\'));})()') is True
+
+@pytest.mark.describe('@node-red/util/util')
+class TestUtil5012:
+    @pytest.mark.skip(reason='The new upstream prototype-pollution utility cases require direct JS object identity checks not exposed by the pytest bridge')
+    @pytest.mark.it('getObjectProperty does not allow a read-then-write to pollute Object.prototype')
+    def test_get_object_property_pollution(self):
+        pass
+
+    @pytest.mark.skip(reason='The new upstream prototype-pollution utility cases require direct JS object identity checks not exposed by the pytest bridge')
+    @pytest.mark.it('getObjectProperty does not return an object prototype or constructor')
+    def test_get_object_property_prototype(self):
+        pass
+
+    @pytest.mark.skip(reason='The new upstream prototype-pollution utility cases require direct JS object identity checks not exposed by the pytest bridge')
+    @pytest.mark.it('getObjectProperty returns own properties that use unsafe key names')
+    def test_get_object_property_unsafe_keys(self):
+        pass
+
+    @pytest.mark.skip(reason='The new upstream prototype-pollution utility cases require direct JS object identity checks not exposed by the pytest bridge')
+    @pytest.mark.it('setObjectProperty does not modify an object prototype via __proto__')
+    def test_set_object_property_proto(self):
+        pass
+
+    @pytest.mark.skip(reason='The new upstream prototype-pollution utility cases require direct JS object identity checks not exposed by the pytest bridge')
+    @pytest.mark.it('setObjectProperty does not modify an object prototype via constructor.prototype')
+    def test_set_object_property_constructor(self):
+        pass

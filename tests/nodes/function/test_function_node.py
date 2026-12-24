@@ -1490,3 +1490,10 @@ class TestFunctionLinkCall:
         msg = await _linkcall_flow(other_tab=True, extra=[{'id':'7','z':'300','type':'link in','name':'subroutine','wires':[]}])
         assert "Multiple link-in nodes named 'subroutine' found" in msg['error']['message']
         assert msg['error']['source']['id'] == '0000000000000001'
+
+@pytest.mark.describe('function node')
+class TestFunctionNode5012:
+    @pytest.mark.skip(reason='On Start context callback logging is not exposed by the pytest bridge')
+    @pytest.mark.it('should log (and not crash the runtime) if an On Start context callback throws')
+    def test_on_start_context_callback_error(self):
+        pass

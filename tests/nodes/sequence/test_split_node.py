@@ -1255,3 +1255,56 @@ class TestMessagingApi:
         msgs = await _join_done({"mode": "reduce", "reduceExp": "$A+payload", "reduceInit": "0", "reduceInitType": "num"},
                                inputs, [600, 600, 600, 600])
         assert [msg["seq"] for msg in msgs if "error" in msg] == [3]
+
+@pytest.mark.describe('JOIN node')
+class TestJoinNode5012:
+    @pytest.mark.asyncio
+    @pytest.mark.it('should not modify Object.prototype with an unsafe msg.parts.id')
+    async def test_unsafe_parts_id(self):
+        node = {"type": "join", "mode": "custom", "build": "array", "count": ""}
+        msgs = await run_single_node_with_msgs_ntimes(node, [
+            {"payload": 1, "parts": {"id": "__proto__", "index": 0, "count": 2}}, {"payload": 2, "parts": {"id": "__proto__", "index": 1, "count": 2}}
+        ], 1)
+        assert msgs[0]["payload"] == [1, 2]
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should keep an unsafe key as an own property when building an object')
+    async def test_unsafe_object_key(self):
+        node = {"type": "join", "mode": "custom", "build": "object", "count": 2}
+        msgs = await run_single_node_with_msgs_ntimes(node, [
+            {"topic": "__proto__", "payload": {"isAdmin": True}},
+            {"topic": "a", "payload": 1},
+        ], 1)
+        assert msgs[0]["payload"] == {"__proto__": {"isAdmin": True}, "a": 1}
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should not remember extra properties from previous messages when accumulating a key/value object')
+    async def test_accumulating_key_value_clears_extra_properties(self):
+        node = {"type": "join", "mode": "custom", "build": "object", "accumulate": True, "count": 1}
+        msgs = await run_single_node_with_msgs_ntimes(node, [
+            {"topic": "A", "payload": 100, "full": True},
+            {"topic": "A", "payload": 200},
+            {"topic": "B", "payload": 300, "extra": "value"},
+            {"topic": "B", "payload": 400},
+        ], 4)
+        assert msgs[0]["payload"] == {"A": 100}
+        assert msgs[1]["payload"] == {"A": 200}
+        assert msgs[2]["payload"] == {"A": 200, "B": 300}
+        assert msgs[3]["payload"] == {"A": 200, "B": 400}
+        assert "extra" not in msgs[3]
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should not remember extra properties from previous messages when accumulating a merged object')
+    async def test_accumulating_merged_clears_extra_properties(self):
+        node = {"type": "join", "mode": "custom", "build": "merged", "accumulate": True, "count": 2}
+        msgs = await run_single_node_with_msgs_ntimes(node, [
+            {"topic": "a", "payload": {"a": 1}, "full": True},
+            {"topic": "b", "payload": {"b": 2}},
+            {"topic": "c", "payload": {"c": 3}, "extra": "bar"},
+            {"topic": "d", "payload": {"a": 4}},
+        ], 3)
+        assert msgs[0]["payload"] == {"a": 1, "b": 2}
+        assert msgs[1]["payload"] == {"a": 1, "b": 2, "c": 3}
+        assert msgs[2]["payload"] == {"a": 4, "b": 2, "c": 3}
+        assert "extra" not in msgs[2]
+

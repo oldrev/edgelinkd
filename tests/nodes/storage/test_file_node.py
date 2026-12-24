@@ -653,3 +653,12 @@ def _add_legacy_encoding_specs():
 
 
 _add_legacy_encoding_specs()
+
+@pytest.mark.describe('file Nodes')
+class TestFileNode5012:
+    @pytest.mark.describe('file out Node')
+    class TestFileOut:
+        @pytest.mark.skip(reason='Pending-write filesystem error injection is not exposed by the pytest bridge')
+        @pytest.mark.it('should handle an error for a message queued behind a pending write')
+        def test_queued_write_error(self):
+            pass

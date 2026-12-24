@@ -354,3 +354,26 @@ class TestRbeNode:
         assert len(msgs) == 1 and msgs[0]['sentinel'] is True
         assert any(event['type'] == 'rbe' and event['level'] == 'WARN'
                    for event in take_node_logs())
+
+@pytest.mark.describe('rbe node')
+class TestRbeNode5012:
+    @pytest.mark.asyncio
+    @pytest.mark.it('should not be affected by an unsafe topic (rbe)')
+    async def test_unsafe_topic(self):
+        node = {"type": "rbe", "func": "rbe", "septopics": True, "topi": "topic", "property": "payload", "gap": "0"}
+        msgs = await run_single_node_with_msgs_ntimes(node, [
+            {"topic": "__proto__", "payload": {"sensorA": 5}},
+            {"topic": "sensorA", "payload": 5},
+            {"topic": "constructor", "payload": 5},
+        ], 3)
+        assert [msg["topic"] for msg in msgs] == ["__proto__", "sensorA", "constructor"]
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should accept a numeric gap (deadband)')
+    async def test_numeric_gap(self):
+        node = {"type": "rbe", "func": "deadband", "gap": 10}
+        msgs = await run_single_node_with_msgs_ntimes(node, [
+            {"payload": 0}, {"payload": 5}, {"payload": 10}, {"payload": 20}
+        ], 2)
+        assert [msg["payload"] for msg in msgs] == [0, 20]
+

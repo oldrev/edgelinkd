@@ -612,3 +612,45 @@ class TestLocalFileSystem:
 
             assert os.path.isfile(os.path.join(resources, '.edgelinkd', 'contexts2', 'node2', 'flow.json'))
             await home_context.close()
+
+@pytest.mark.describe('localfilesystem')
+class TestLocalFilesystem5012:
+    @pytest.mark.describe('#path traversal without cache')
+    class TestPathTraversalWithoutCache:
+        @pytest.mark.asyncio
+        @pytest.mark.it('should not read files outside the storage directory')
+        async def test_does_not_read_outside_storage(self, resources):
+            write_scope(resources, '../outside', {'secret': 'leak'})
+            store = await open_store(make_options(resources, cache=False))
+            try:
+                with pytest.raises(RuntimeError, match='Invalid context scope'):
+                    await store.get('../outside', 'secret')
+            finally:
+                await store.close()
+
+@pytest.mark.describe('localfilesystem')
+class TestLocalFilesystem5012Cache:
+    @pytest.mark.describe('#path traversal with cache')
+    class TestPathTraversalWithCache:
+        @pytest.mark.asyncio
+        @pytest.mark.it('should not read files outside the storage directory')
+        async def test_does_not_read_outside_storage(self, resources):
+            write_scope(resources, '../outside', {'secret': 'leak'})
+            store = await open_store(make_options(resources, cache=True, flushInterval=1))
+            try:
+                with pytest.raises(KeyError):
+                    await store.get('../outside', 'secret')
+            finally:
+                await store.close()
+
+        @pytest.mark.asyncio
+        @pytest.mark.it('should still allow valid scopes')
+        async def test_allows_valid_scope(self, resources):
+            store = await open_store(make_options(resources, cache=True, flushInterval=1))
+            try:
+                await store.set('flowA', 'key', 'value')
+                assert await store.get('flowA', 'key') == 'value'
+            finally:
+                await store.close()
+
+
