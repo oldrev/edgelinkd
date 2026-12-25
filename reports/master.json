@@ -1,19 +1,19 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-24T15:25:36.617510Z",
+  "generated_at": "2026-12-25T08:36:21.794502Z",
   "ref": "master",
-  "commit": "35a90601a40896ccc24702f51c64918ccabee764",
+  "commit": "879ab04b8c4dbc43f947774cb78fdd1c1c6f228a",
   "node_red": {
-    "version": "5.0.9"
+    "version": "5.0.12"
   },
   "totals": {
-    "covered": 1606,
-    "missing": 1,
+    "covered": 1649,
+    "missing": 98,
     "extra": 0,
-    "skipped": 35,
-    "js": 1642,
-    "python": 1641,
-    "coverage": 0.9780755176613886
+    "skipped": 30,
+    "js": 1777,
+    "python": 1679,
+    "coverage": 0.9279684862127181
   },
   "categories": [
     {
@@ -517,7 +517,7 @@
           "python_spec_file": "nodes/function/test_function_node.py",
           "node_red_spec_file": "test/nodes/core/function/10-function_spec.js",
           "totals": {
-            "covered": 107,
+            "covered": 108,
             "missing": 0,
             "extra": 0,
             "skipped": 4
@@ -865,6 +865,10 @@
             },
             {
               "status": "covered",
+              "title": "function node should log (and not crash the runtime) if an On Start context callback throws"
+            },
+            {
+              "status": "covered",
               "title": "function node should not clone single message sent using send(,false)"
             },
             {
@@ -974,7 +978,7 @@
           "python_spec_file": "nodes/function/test_switch_node.py",
           "node_red_spec_file": "test/nodes/core/function/10-switch_spec.js",
           "totals": {
-            "covered": 110,
+            "covered": 111,
             "missing": 0,
             "extra": 0,
             "skipped": 2
@@ -1243,6 +1247,10 @@
             {
               "status": "covered",
               "title": "switch Node should handle JSONata expression"
+            },
+            {
+              "status": "covered",
+              "title": "switch Node should handle a sequence with an unsafe msg.parts.id when repairing"
             },
             {
               "status": "covered",
@@ -2283,7 +2291,7 @@
           "python_spec_file": "nodes/function/test_trigger_node.py",
           "node_red_spec_file": "test/nodes/core/function/89-trigger_spec.js",
           "totals": {
-            "covered": 53,
+            "covered": 54,
             "missing": 0,
             "extra": 0,
             "skipped": 0
@@ -2423,6 +2431,10 @@
             },
             {
               "status": "covered",
+              "title": "trigger node should handle unsafe topic names without modifying Object.prototype"
+            },
+            {
+              "status": "covered",
               "title": "trigger node should ignore any other inputs while triggered if extend is false"
             },
             {
@@ -2508,7 +2520,7 @@
           "python_spec_file": "nodes/function/test_rbe_node.py",
           "node_red_spec_file": "test/nodes/core/function/rbe_spec.js",
           "totals": {
-            "covered": 15,
+            "covered": 17,
             "missing": 0,
             "extra": 0,
             "skipped": 0
@@ -2516,11 +2528,19 @@
           "specs": [
             {
               "status": "covered",
+              "title": "rbe node should accept a numeric gap (deadband)"
+            },
+            {
+              "status": "covered",
               "title": "rbe node should be loaded with correct defaults"
             },
             {
               "status": "covered",
               "title": "rbe node should ignore multiple topics if told to (rbe)"
+            },
+            {
+              "status": "covered",
+              "title": "rbe node should not be affected by an unsafe topic (rbe)"
             },
             {
               "status": "covered",
@@ -2687,7 +2707,7 @@
           "python_spec_file": "nodes/sequence/test_split_node.py",
           "node_red_spec_file": "test/nodes/core/sequence/17-split_spec.js",
           "totals": {
-            "covered": 91,
+            "covered": 95,
             "missing": 0,
             "extra": 0,
             "skipped": 0
@@ -2879,6 +2899,10 @@
             },
             {
               "status": "covered",
+              "title": "JOIN node should keep an unsafe key as an own property when building an object"
+            },
+            {
+              "status": "covered",
               "title": "JOIN node should manually join things into an array, send when told complete"
             },
             {
@@ -2896,6 +2920,18 @@
             {
               "status": "covered",
               "title": "JOIN node should merge sub property objects"
+            },
+            {
+              "status": "covered",
+              "title": "JOIN node should not modify Object.prototype with an unsafe msg.parts.id"
+            },
+            {
+              "status": "covered",
+              "title": "JOIN node should not remember extra properties from previous messages when accumulating a key/value object"
+            },
+            {
+              "status": "covered",
+              "title": "JOIN node should not remember extra properties from previous messages when accumulating a merged object"
             },
             {
               "status": "covered",
@@ -3064,7 +3100,7 @@
           "python_spec_file": "nodes/sequence/test_sort_node.py",
           "node_red_spec_file": "test/nodes/core/sequence/18-sort_spec.js",
           "totals": {
-            "covered": 33,
+            "covered": 34,
             "missing": 0,
             "extra": 0,
             "skipped": 0
@@ -3101,6 +3137,10 @@
             {
               "status": "covered",
               "title": "SORT node should handle too many pending messages"
+            },
+            {
+              "status": "covered",
+              "title": "SORT node should sort a sequence with an unsafe msg.parts.id"
             },
             {
               "status": "covered",
@@ -3209,7 +3249,7 @@
           "python_spec_file": "nodes/sequence/test_batch_node.py",
           "node_red_spec_file": "test/nodes/core/sequence/19-batch_spec.js",
           "totals": {
-            "covered": 28,
+            "covered": 29,
             "missing": 0,
             "extra": 0,
             "skipped": 0
@@ -3254,6 +3294,10 @@
             {
               "status": "covered",
               "title": "BATCH node mode: concat should concat same seq."
+            },
+            {
+              "status": "covered",
+              "title": "BATCH node mode: concat should concat sequences with unsafe msg.parts.id values"
             },
             {
               "status": "covered",
@@ -3534,7 +3578,7 @@
           "python_spec_file": "nodes/network/test_mqtt_node.py",
           "node_red_spec_file": "test/nodes/core/network/21-mqtt_spec.js",
           "totals": {
-            "covered": 30,
+            "covered": 31,
             "missing": 1,
             "extra": 0,
             "skipped": 1
@@ -3559,6 +3603,10 @@
             {
               "status": "covered",
               "title": "MQTT Nodes should disconnect via \"disconnect\" action"
+            },
+            {
+              "status": "covered",
+              "title": "MQTT Nodes should not modify Object.prototype when subscribing to an unsafe topic"
             },
             {
               "status": "covered",
@@ -3675,7 +3723,7 @@
           "python_spec_file": "nodes/network/test_httprequest_node.py",
           "node_red_spec_file": "test/nodes/core/network/21-httprequest_spec.js",
           "totals": {
-            "covered": 94,
+            "covered": 101,
             "missing": 0,
             "extra": 0,
             "skipped": 0
@@ -3864,6 +3912,34 @@
             {
               "status": "covered",
               "title": "HTTP Request Node protocol should use tls-config and verify serverCert"
+            },
+            {
+              "status": "covered",
+              "title": "HTTP Request Node redirect-cookie sensitive headers should not send basic auth to the different domain when redirected"
+            },
+            {
+              "status": "covered",
+              "title": "HTTP Request Node redirect-cookie sensitive headers should not send bearer auth to the different domain when redirected"
+            },
+            {
+              "status": "covered",
+              "title": "HTTP Request Node redirect-cookie sensitive headers should not send mixed-case Authorization/Cookie headers to the different domain when redirected(node headers)"
+            },
+            {
+              "status": "covered",
+              "title": "HTTP Request Node redirect-cookie sensitive headers should not send mixed-case Authorization/Cookie/Host headers to the different domain when redirected(msg.headers)"
+            },
+            {
+              "status": "covered",
+              "title": "HTTP Request Node redirect-cookie sensitive headers should send basic auth to the same domain when redirected"
+            },
+            {
+              "status": "covered",
+              "title": "HTTP Request Node redirect-cookie sensitive headers should send mixed-case Authorization/Cookie headers to the same domain when redirected"
+            },
+            {
+              "status": "covered",
+              "title": "HTTP Request Node redirect-cookie should not mix redirect information between concurrent requests"
             },
             {
               "status": "covered",
@@ -4064,7 +4140,7 @@
           "python_spec_file": "nodes/network/test_websocket_node.py",
           "node_red_spec_file": "test/nodes/core/network/22-websocket_spec.js",
           "totals": {
-            "covered": 33,
+            "covered": 38,
             "missing": 0,
             "extra": 0,
             "skipped": 0
@@ -4128,6 +4204,14 @@
             },
             {
               "status": "covered",
+              "title": "websocket Node websocket-client should receive wholemsg when data is an array"
+            },
+            {
+              "status": "covered",
+              "title": "websocket Node websocket-client should receive wholemsg when data is null"
+            },
+            {
+              "status": "covered",
               "title": "websocket Node websocket-client should receive wholemsg when data not JSON"
             },
             {
@@ -4149,6 +4233,10 @@
             {
               "status": "covered",
               "title": "websocket Node websocket-listener should broadcast"
+            },
+            {
+              "status": "covered",
+              "title": "websocket Node websocket-listener should close socket for an upgrade request with a malformed url"
             },
             {
               "status": "covered",
@@ -4185,6 +4273,14 @@
             {
               "status": "covered",
               "title": "websocket Node websocket-listener should receive wholemsg"
+            },
+            {
+              "status": "covered",
+              "title": "websocket Node websocket-listener should receive wholemsg when data is an array"
+            },
+            {
+              "status": "covered",
+              "title": "websocket Node websocket-listener should receive wholemsg when data is null"
             },
             {
               "status": "covered",
@@ -5035,30 +5131,34 @@
           "python_spec_file": "nodes/parsers/test_html_node.py",
           "node_red_spec_file": "test/nodes/core/parsers/70-HTML_spec.js",
           "totals": {
-            "covered": 11,
+            "covered": 21,
             "missing": 0,
             "extra": 0,
-            "skipped": 6
+            "skipped": 1
           },
           "specs": [
             {
-              "status": "skipped",
+              "status": "covered",
+              "title": "HTML node multiple messages should not encode non-ASCII characters in html with output as multiple msgs"
+            },
+            {
+              "status": "covered",
               "title": "HTML node multiple messages should not reuse message"
             },
             {
-              "status": "skipped",
+              "status": "covered",
               "title": "HTML node multiple messages should retrieve an attribute from a tag"
             },
             {
-              "status": "skipped",
+              "status": "covered",
               "title": "HTML node multiple messages should retrieve list contents as html as default with output as multiple msgs"
             },
             {
-              "status": "skipped",
+              "status": "covered",
               "title": "HTML node multiple messages should retrieve list contents as html as default with output as multiple msgs - alternative property"
             },
             {
-              "status": "skipped",
+              "status": "covered",
               "title": "HTML node multiple messages should retrieve list contents as text with output as multiple msgs"
             },
             {
@@ -5071,11 +5171,27 @@
             },
             {
               "status": "covered",
+              "title": "HTML node should exclude script, style and comment contents when retrieving text"
+            },
+            {
+              "status": "covered",
+              "title": "HTML node should exclude script, style and comment contents when retrieving text as multiple msgs"
+            },
+            {
+              "status": "covered",
               "title": "HTML node should fix up a unclosed tag"
             },
             {
               "status": "skipped",
               "title": "HTML node should log on error"
+            },
+            {
+              "status": "covered",
+              "title": "HTML node should not encode non-ASCII characters in returned html"
+            },
+            {
+              "status": "covered",
+              "title": "HTML node should not modify character references in comments in returned html"
             },
             {
               "status": "covered",
@@ -5154,7 +5270,7 @@
           "python_spec_file": "nodes/storage/test_file_node.py",
           "node_red_spec_file": "test/nodes/core/storage/10-file_spec.js",
           "totals": {
-            "covered": 202,
+            "covered": 203,
             "missing": 0,
             "extra": 0,
             "skipped": 0
@@ -5918,6 +6034,10 @@
             },
             {
               "status": "covered",
+              "title": "file Nodes file out Node should handle an error for a message queued behind a pending write"
+            },
+            {
+              "status": "covered",
               "title": "file Nodes file out Node should support number in msg._user_specified_filename"
             },
             {
@@ -6054,8 +6174,8 @@
           "python_spec_file": "context/test_localfilesystem_store.py",
           "node_red_spec_file": "test/unit/@node-red/runtime/lib/nodes/context/localfilesystem_spec.js",
           "totals": {
-            "covered": 43,
-            "missing": 0,
+            "covered": 46,
+            "missing": 97,
             "extra": 0,
             "skipped": 0
           },
@@ -6214,6 +6334,406 @@
             },
             {
               "status": "covered",
+              "title": "localfilesystem #path traversal with cache should not read files outside the storage directory"
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should reject delete for scope \"..\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should reject delete for scope \"../../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should reject delete for scope \"../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should reject delete for scope \"../outside:flowX\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should reject delete for scope \":flowX\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should reject delete for scope \"nodeX/../../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should reject delete for scope \"nodeX:\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should reject delete for scope \"nodeX:.\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should reject delete for scope \"nodeX:..\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should reject delete for scope \"nodeX:../../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should reject delete for scope \"nodeX:../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should reject delete for scope \"nodeX\\..\\..\\outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should reject set for scope \"..\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should reject set for scope \"../../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should reject set for scope \"../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should reject set for scope \"../outside:flowX\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should reject set for scope \":flowX\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should reject set for scope \"nodeX/../../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should reject set for scope \"nodeX:\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should reject set for scope \"nodeX:.\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should reject set for scope \"nodeX:..\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should reject set for scope \"nodeX:../../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should reject set for scope \"nodeX:../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should reject set for scope \"nodeX\\..\\..\\outside\""
+            },
+            {
+              "status": "covered",
+              "title": "localfilesystem #path traversal with cache should still allow valid scopes"
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should throw on set without callback for scope \"..\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should throw on set without callback for scope \"../../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should throw on set without callback for scope \"../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should throw on set without callback for scope \"../outside:flowX\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should throw on set without callback for scope \":flowX\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should throw on set without callback for scope \"nodeX/../../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should throw on set without callback for scope \"nodeX:\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should throw on set without callback for scope \"nodeX:.\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should throw on set without callback for scope \"nodeX:..\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should throw on set without callback for scope \"nodeX:../../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should throw on set without callback for scope \"nodeX:../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal with cache should throw on set without callback for scope \"nodeX\\..\\..\\outside\""
+            },
+            {
+              "status": "covered",
+              "title": "localfilesystem #path traversal without cache should not read files outside the storage directory"
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject delete for scope \"..\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject delete for scope \"../../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject delete for scope \"../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject delete for scope \"../outside:flowX\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject delete for scope \":flowX\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject delete for scope \"nodeX/../../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject delete for scope \"nodeX:\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject delete for scope \"nodeX:.\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject delete for scope \"nodeX:..\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject delete for scope \"nodeX:../../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject delete for scope \"nodeX:../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject delete for scope \"nodeX\\..\\..\\outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject get for scope \"..\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject get for scope \"../../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject get for scope \"../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject get for scope \"../outside:flowX\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject get for scope \":flowX\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject get for scope \"nodeX/../../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject get for scope \"nodeX:\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject get for scope \"nodeX:.\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject get for scope \"nodeX:..\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject get for scope \"nodeX:../../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject get for scope \"nodeX:../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject get for scope \"nodeX\\..\\..\\outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject keys for scope \"..\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject keys for scope \"../../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject keys for scope \"../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject keys for scope \"../outside:flowX\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject keys for scope \":flowX\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject keys for scope \"nodeX/../../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject keys for scope \"nodeX:\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject keys for scope \"nodeX:.\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject keys for scope \"nodeX:..\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject keys for scope \"nodeX:../../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject keys for scope \"nodeX:../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject keys for scope \"nodeX\\..\\..\\outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject set for scope \"..\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject set for scope \"../../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject set for scope \"../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject set for scope \"../outside:flowX\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject set for scope \":flowX\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject set for scope \"nodeX/../../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject set for scope \"nodeX:\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject set for scope \"nodeX:.\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject set for scope \"nodeX:..\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject set for scope \"nodeX:../../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject set for scope \"nodeX:../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should reject set for scope \"nodeX\\..\\..\\outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should still allow valid scopes"
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should throw on set without callback for scope \"..\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should throw on set without callback for scope \"../../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should throw on set without callback for scope \"../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should throw on set without callback for scope \"../outside:flowX\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should throw on set without callback for scope \":flowX\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should throw on set without callback for scope \"nodeX/../../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should throw on set without callback for scope \"nodeX:\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should throw on set without callback for scope \"nodeX:.\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should throw on set without callback for scope \"nodeX:..\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should throw on set without callback for scope \"nodeX:../../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should throw on set without callback for scope \"nodeX:../outside\""
+            },
+            {
+              "status": "missing",
+              "title": "localfilesystem #path traversal without cache should throw on set without callback for scope \"nodeX\\..\\..\\outside\""
+            },
+            {
+              "status": "covered",
               "title": "localfilesystem Configuration should change a base directory"
             },
             {
@@ -6244,7 +6764,7 @@
           "python_spec_file": "util/test_util.py",
           "node_red_spec_file": "test/unit/@node-red/util/lib/util_spec.js",
           "totals": {
-            "covered": 206,
+            "covered": 211,
             "missing": 0,
             "extra": 0,
             "skipped": 8
@@ -6748,7 +7268,19 @@
             },
             {
               "status": "covered",
+              "title": "@node-red/util/util getObjectProperty does not allow a read-then-write to pollute Object.prototype"
+            },
+            {
+              "status": "covered",
+              "title": "@node-red/util/util getObjectProperty does not return an object prototype or constructor"
+            },
+            {
+              "status": "covered",
               "title": "@node-red/util/util getObjectProperty gets a property beginning with \"msg.\""
+            },
+            {
+              "status": "covered",
+              "title": "@node-red/util/util getObjectProperty returns own properties that use unsafe key names"
             },
             {
               "status": "covered",
@@ -7093,6 +7625,14 @@
             {
               "status": "covered",
               "title": "@node-red/util/util setObjectProperty does not delete a property beneath a null array element"
+            },
+            {
+              "status": "covered",
+              "title": "@node-red/util/util setObjectProperty does not modify an object prototype via __proto__"
+            },
+            {
+              "status": "covered",
+              "title": "@node-red/util/util setObjectProperty does not modify an object prototype via constructor.prototype"
             },
             {
               "status": "covered",
