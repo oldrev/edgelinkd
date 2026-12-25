@@ -49,6 +49,15 @@ def _assert_function_log(entry, level, msg):
     assert entry["id"] == "0000000000000001"
     assert entry["msg"] == msg
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("timeout", [0, "0", ""])
+async def test_zero_timeout_allows_function_to_finish(timeout):
+    flow = _function_flow({"type": "function", "timeout": timeout,
+                           "func": "for (let i = 0; i < 10000; i++) msg.payload++; return msg;"})
+    msgs = await run_flow_with_msgs_ntimes(flow, [{"nid": "1", "msg": {"payload": 0}}], 1)
+    assert msgs[0]["payload"] == 10000
+
+
 @pytest.mark.describe('function node')
 class TestFunctionNode:
 
