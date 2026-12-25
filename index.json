@@ -4,17 +4,17 @@
     {
       "name": "master",
       "ref": "master",
-      "commit": "747276773a5d51ae6f6036c09bf09cd783f43338",
-      "generated_at": "2026-12-25T08:47:37.478185Z",
+      "commit": "f31e1107b80c497906182ff18226e2e9298ca68d",
+      "generated_at": "2026-12-25T13:03:04.373867Z",
       "url": "reports/master.json",
       "totals": {
-        "covered": 1649,
-        "missing": 98,
+        "covered": 1746,
+        "missing": 1,
         "extra": 0,
         "skipped": 30,
         "js": 1777,
-        "python": 1679,
-        "coverage": 0.9279684862127181
+        "python": 1776,
+        "coverage": 0.9825548677546426
       }
     },
     {

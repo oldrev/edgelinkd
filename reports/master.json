@@ -1,19 +1,19 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-25T08:47:37.478185Z",
+  "generated_at": "2026-12-25T13:03:04.373867Z",
   "ref": "master",
-  "commit": "747276773a5d51ae6f6036c09bf09cd783f43338",
+  "commit": "f31e1107b80c497906182ff18226e2e9298ca68d",
   "node_red": {
     "version": "5.0.12"
   },
   "totals": {
-    "covered": 1649,
-    "missing": 98,
+    "covered": 1746,
+    "missing": 1,
     "extra": 0,
     "skipped": 30,
     "js": 1777,
-    "python": 1679,
-    "coverage": 0.9279684862127181
+    "python": 1776,
+    "coverage": 0.9825548677546426
   },
   "categories": [
     {
@@ -6174,8 +6174,8 @@
           "python_spec_file": "context/test_localfilesystem_store.py",
           "node_red_spec_file": "test/unit/@node-red/runtime/lib/nodes/context/localfilesystem_spec.js",
           "totals": {
-            "covered": 46,
-            "missing": 97,
+            "covered": 143,
+            "missing": 0,
             "extra": 0,
             "skipped": 0
           },
@@ -6337,99 +6337,99 @@
               "title": "localfilesystem #path traversal with cache should not read files outside the storage directory"
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should reject delete for scope \"..\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should reject delete for scope \"../../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should reject delete for scope \"../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should reject delete for scope \"../outside:flowX\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should reject delete for scope \":flowX\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should reject delete for scope \"nodeX/../../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should reject delete for scope \"nodeX:\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should reject delete for scope \"nodeX:.\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should reject delete for scope \"nodeX:..\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should reject delete for scope \"nodeX:../../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should reject delete for scope \"nodeX:../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should reject delete for scope \"nodeX\\..\\..\\outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should reject set for scope \"..\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should reject set for scope \"../../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should reject set for scope \"../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should reject set for scope \"../outside:flowX\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should reject set for scope \":flowX\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should reject set for scope \"nodeX/../../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should reject set for scope \"nodeX:\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should reject set for scope \"nodeX:.\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should reject set for scope \"nodeX:..\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should reject set for scope \"nodeX:../../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should reject set for scope \"nodeX:../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should reject set for scope \"nodeX\\..\\..\\outside\""
             },
             {
@@ -6437,51 +6437,51 @@
               "title": "localfilesystem #path traversal with cache should still allow valid scopes"
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should throw on set without callback for scope \"..\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should throw on set without callback for scope \"../../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should throw on set without callback for scope \"../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should throw on set without callback for scope \"../outside:flowX\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should throw on set without callback for scope \":flowX\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should throw on set without callback for scope \"nodeX/../../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should throw on set without callback for scope \"nodeX:\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should throw on set without callback for scope \"nodeX:.\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should throw on set without callback for scope \"nodeX:..\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should throw on set without callback for scope \"nodeX:../../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should throw on set without callback for scope \"nodeX:../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal with cache should throw on set without callback for scope \"nodeX\\..\\..\\outside\""
             },
             {
@@ -6489,247 +6489,247 @@
               "title": "localfilesystem #path traversal without cache should not read files outside the storage directory"
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject delete for scope \"..\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject delete for scope \"../../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject delete for scope \"../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject delete for scope \"../outside:flowX\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject delete for scope \":flowX\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject delete for scope \"nodeX/../../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject delete for scope \"nodeX:\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject delete for scope \"nodeX:.\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject delete for scope \"nodeX:..\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject delete for scope \"nodeX:../../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject delete for scope \"nodeX:../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject delete for scope \"nodeX\\..\\..\\outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject get for scope \"..\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject get for scope \"../../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject get for scope \"../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject get for scope \"../outside:flowX\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject get for scope \":flowX\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject get for scope \"nodeX/../../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject get for scope \"nodeX:\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject get for scope \"nodeX:.\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject get for scope \"nodeX:..\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject get for scope \"nodeX:../../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject get for scope \"nodeX:../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject get for scope \"nodeX\\..\\..\\outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject keys for scope \"..\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject keys for scope \"../../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject keys for scope \"../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject keys for scope \"../outside:flowX\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject keys for scope \":flowX\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject keys for scope \"nodeX/../../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject keys for scope \"nodeX:\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject keys for scope \"nodeX:.\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject keys for scope \"nodeX:..\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject keys for scope \"nodeX:../../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject keys for scope \"nodeX:../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject keys for scope \"nodeX\\..\\..\\outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject set for scope \"..\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject set for scope \"../../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject set for scope \"../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject set for scope \"../outside:flowX\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject set for scope \":flowX\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject set for scope \"nodeX/../../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject set for scope \"nodeX:\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject set for scope \"nodeX:.\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject set for scope \"nodeX:..\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject set for scope \"nodeX:../../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject set for scope \"nodeX:../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should reject set for scope \"nodeX\\..\\..\\outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should still allow valid scopes"
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should throw on set without callback for scope \"..\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should throw on set without callback for scope \"../../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should throw on set without callback for scope \"../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should throw on set without callback for scope \"../outside:flowX\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should throw on set without callback for scope \":flowX\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should throw on set without callback for scope \"nodeX/../../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should throw on set without callback for scope \"nodeX:\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should throw on set without callback for scope \"nodeX:.\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should throw on set without callback for scope \"nodeX:..\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should throw on set without callback for scope \"nodeX:../../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should throw on set without callback for scope \"nodeX:../outside\""
             },
             {
-              "status": "missing",
+              "status": "covered",
               "title": "localfilesystem #path traversal without cache should throw on set without callback for scope \"nodeX\\..\\..\\outside\""
             },
             {
