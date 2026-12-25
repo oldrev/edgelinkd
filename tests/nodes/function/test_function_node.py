@@ -69,18 +69,20 @@ class TestFunctionNode:
 
     @pytest.mark.asyncio
     @pytest.mark.it('should send returned message')
-    async def test_it_should_send_returned_message(self):
+    @pytest.mark.parametrize("script", ["return msg;", "return {payload: msg.payload, topic: msg.topic};"])
+    async def test_it_should_send_returned_message(self, script):
         flows = [
             {"id": "100", "type": "tab"},  # flow 1
-            {"id": "1", "type": "function", "z": "100", "wires": [["2"]], "func": "return msg;"},
+            {"id": "1", "type": "function", "z": "100", "wires": [["2"]], "func": script},
             {"id": "2", "z": "100", "type": "test-once"}
         ]
         injections = [
-            {"nid": "1", "msg": {'payload': 'foo', 'topic': 'bar'}},
+            {"nid": "1", "msg": {'payload': 'foo', 'topic': 'bar', '_msgid': '0123456789abcdef'}},
         ]
         msgs = await run_flow_with_msgs_ntimes(flows, injections, 1)
         assert msgs[0]['topic'] == 'bar'
         assert msgs[0]['payload'] == 'foo'
+        assert msgs[0]['_msgid'] == '0123456789abcdef'
 
     @pytest.mark.asyncio
     @pytest.mark.it('should send returned message using send()')
