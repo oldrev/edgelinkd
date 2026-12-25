@@ -104,6 +104,13 @@ pub struct ContextKey<'a> {
     pub key: &'a str,
 }
 
+fn sorted_context_keys(value: &Variant) -> Vec<String> {
+    let Some(object) = value.as_object() else { return Vec::new() };
+    let mut keys: Vec<_> = object.keys().cloned().collect();
+    keys.sort_unstable();
+    keys
+}
+
 /// The API trait for a context storage plug-in
 #[async_trait]
 pub trait ContextStore: Send + Sync {
