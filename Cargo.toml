@@ -169,7 +169,7 @@ members = ["crates/*", "node-plugins/*"]
 resolver = "2"
 
 [workspace.package]
-version = "5.0.9"
+version = "5.0.12"
 
 [package.metadata.bundle]
 identifier = "com.github.oldrev.edgelink"

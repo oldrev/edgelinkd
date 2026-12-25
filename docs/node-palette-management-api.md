@@ -42,7 +42,7 @@ load as an unknown node or ignore the setting. Enabling a module should make its
 available again according to the documented lifecycle, likely after redeploy or restart.
 
 Before implementation, confirm the exact request body and response format expected by
-the bundled Node-RED v5.0.9 editor for `PUT /nodes/{module}` and
+the bundled Node-RED v5.0.12 editor for `PUT /nodes/{module}` and
 `PUT /nodes/{module}/{set}`. Keep those contracts compatible where EdgeLinkd supports the
 operation.
 

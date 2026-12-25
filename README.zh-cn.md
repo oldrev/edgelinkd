@@ -140,7 +140,7 @@ py.test
 
 ## 项目状态
 
-**5.0.9 升级分支**：此分支基于 Node-RED v5.0.9，包含集成编辑器和 Rust 运行时。
+**5.0.12 升级分支**：此分支基于 Node-RED v5.0.12，包含集成编辑器和 Rust 运行时。
 
 File 节点内置支持 UTF-8、UTF-16、binary、hex 与 base64。Cargo feature
 `nodes_file_encodings`（默认构建启用）还会启用 `encoding_rs` 提供的传统文本编码；

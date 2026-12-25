@@ -171,7 +171,7 @@ port = 1888
 
 ## Project Status
 
-The `5.0.9` upgrade branch bundles the Node-RED 5.0.9 editor. Building it requires
+The `5.0.12` upgrade branch bundles the Node-RED 5.0.12 editor. Building it requires
 Node.js 22.9 or later. The admin API does not grant cross-origin access by default.
 The editor supports Monaco (default), Ace, and the basic editor through
 `web.editorTheme.codeEditor.lib`; an unknown editor name falls back to `basic`.
@@ -190,7 +190,7 @@ To run the optional encoding oracle tests, build the Python extension with
 `EDGELINK_FILE_ENCODINGS_LEGACY=1`, and run the file-node pytest suites. Use the same
 environment variable when generating the spec report for a build with this feature.
 
-**Release 5.0.9**: This branch is based on Node-RED v5.0.9 and includes the integrated editor and Rust runtime.
+**Release 5.0.12**: This branch is based on Node-RED v5.0.12 and includes the integrated editor and Rust runtime.
 
 **New: Integrated Web UI**: EdgeLinkd now includes a complete Node-RED web interface for flow design and management. The web UI is fully compatible with Node-RED's editor and provides the same user experience while running on the high-performance Rust runtime.
 

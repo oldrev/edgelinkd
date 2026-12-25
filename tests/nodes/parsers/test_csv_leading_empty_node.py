@@ -1,4 +1,4 @@
-"""Node-RED 5.0.9 CSV leading-empty regression specs."""
+"""Node-RED 5.0.12 CSV leading-empty regression specs."""
 import json
 import pytest
 from tests import run_single_node_with_msgs_ntimes

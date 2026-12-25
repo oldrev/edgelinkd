@@ -1,6 +1,6 @@
 """Ported specs for the `csv` node.
 
-Upstream: `3rd-party/node-red/test/nodes/core/parsers/70-CSV_spec.js` (v5.0.9). The spec covers two
+Upstream: `3rd-party/node-red/test/nodes/core/parsers/70-CSV_spec.js` (v5.0.12). The spec covers two
 configurations of the same node: `CSV node (Legacy Mode)` (the default) and `CSV node (RFC Mode)`
 (`spec: "rfc"`), each with a `csv to json` and a `json object to csv` section.
 

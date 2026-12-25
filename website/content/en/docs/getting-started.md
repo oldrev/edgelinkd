@@ -6,7 +6,7 @@ weight: 10
 
 This guide builds a release binary from source, runs it with the built-in Node-RED editor, and then shows the headless setup used in production. Prebuilt packages are also available on [GitHub Releases](https://github.com/oldrev/edgelinkd/releases).
 
-> **Project status:** The 5.0.9 upgrade branch is based on Node-RED v5.0.9.
+> **Project status:** The 5.0.12 upgrade branch is based on Node-RED v5.0.12.
 
 ## Prerequisites
 

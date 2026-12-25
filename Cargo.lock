@@ -817,7 +817,7 @@ checksum = "1c7a8fb8a9fbf66c1f703fe16184d10ca0ee9d23be5b4436400408ba54a95005"
 
 [[package]]
 name = "edgelink-app"
-version = "5.0.9"
+version = "5.0.12"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -842,7 +842,7 @@ dependencies = [
 
 [[package]]
 name = "edgelink-core"
-version = "5.0.9"
+version = "5.0.12"
 dependencies = [
  "anyhow",
  "arrayvec",
@@ -900,7 +900,7 @@ dependencies = [
 
 [[package]]
 name = "edgelink-macro"
-version = "5.0.9"
+version = "5.0.12"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -909,7 +909,7 @@ dependencies = [
 
 [[package]]
 name = "edgelink-nodes-cbor"
-version = "5.0.9"
+version = "5.0.12"
 dependencies = [
  "async-trait",
  "ciborium",
@@ -924,7 +924,7 @@ dependencies = [
 
 [[package]]
 name = "edgelink-nodes-dummy"
-version = "5.0.9"
+version = "5.0.12"
 dependencies = [
  "async-trait",
  "config",
@@ -937,7 +937,7 @@ dependencies = [
 
 [[package]]
 name = "edgelink-nodes-serialport"
-version = "5.0.9"
+version = "5.0.12"
 dependencies = [
  "async-trait",
  "axum",
@@ -954,7 +954,7 @@ dependencies = [
 
 [[package]]
 name = "edgelink-pymod"
-version = "5.0.9"
+version = "5.0.12"
 dependencies = [
  "anyhow",
  "config",
@@ -973,7 +973,7 @@ dependencies = [
 
 [[package]]
 name = "edgelink-web"
-version = "5.0.9"
+version = "5.0.12"
 dependencies = [
  "anyhow",
  "axum",
