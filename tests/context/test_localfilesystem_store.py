@@ -638,7 +638,7 @@ class TestLocalFilesystem5012Cache:
             write_scope(resources, '../outside', {'secret': 'leak'})
             store = await open_store(make_options(resources, cache=True, flushInterval=1))
             try:
-                with pytest.raises(KeyError):
+                with pytest.raises(RuntimeError, match='Invalid context scope'):
                     await store.get('../outside', 'secret')
             finally:
                 await store.close()
@@ -653,4 +653,524 @@ class TestLocalFilesystem5012Cache:
             finally:
                 await store.close()
 
+
+
+
+INVALID_SCOPES = ['..', '../outside', '../../outside', 'nodeX/../../outside', 'nodeX\\..\\..\\outside', 'nodeX:..', '../outside:flowX', 'nodeX:../outside', 'nodeX:../../outside', 'nodeX:', ':flowX', 'nodeX:.']
+
+async def _assert_invalid_scope(resources, scope, cache, operation):
+    store = await open_store(make_options(resources, cache=cache, flushInterval=0))
+    try:
+        with pytest.raises((RuntimeError, ValueError), match='Invalid context scope'):
+            if operation == 'set':
+                await store.set(scope, 'foo', 'bar')
+            elif operation == 'delete':
+                await store.delete(scope)
+            elif operation == 'get':
+                await store.get(scope, 'foo')
+            else:
+                await store.keys(scope)
+    finally:
+        await store.close()
+
+@pytest.mark.describe('localfilesystem')
+@pytest.mark.describe('#path traversal without cache')
+class TestPathTraversalWithoutCache:
+    pass
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should still allow valid scopes')
+    async def test_allows_valid_scope(self, resources):
+        store = await open_store(make_options(resources, cache=False, flushInterval=0))
+        try:
+            await store.set('nodeX:flowY', 'foo', 'bar')
+            assert await store.get('nodeX:flowY', 'foo') == 'bar'
+        finally:
+            await store.close()
+
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject set for scope ".."')
+    async def test_4314361322626740918(self, resources):
+        await _assert_invalid_scope(resources, '..', False, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should throw on set without callback for scope ".."')
+    async def test_238605263518623011(self, resources):
+        await _assert_invalid_scope(resources, '..', False, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject delete for scope ".."')
+    async def test_253728974921583778(self, resources):
+        await _assert_invalid_scope(resources, '..', False, 'delete')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject get for scope ".."')
+    async def test_3267075415186652717(self, resources):
+        await _assert_invalid_scope(resources, '..', False, 'get')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject keys for scope ".."')
+    async def test_5892238686847491233(self, resources):
+        await _assert_invalid_scope(resources, '..', False, 'keys')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject set for scope "../outside"')
+    async def test_1475147562288087219(self, resources):
+        await _assert_invalid_scope(resources, '../outside', False, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should throw on set without callback for scope "../outside"')
+    async def test_6758186578629113637(self, resources):
+        await _assert_invalid_scope(resources, '../outside', False, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject delete for scope "../outside"')
+    async def test_279902507404388399(self, resources):
+        await _assert_invalid_scope(resources, '../outside', False, 'delete')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject get for scope "../outside"')
+    async def test_3181148899300446674(self, resources):
+        await _assert_invalid_scope(resources, '../outside', False, 'get')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject keys for scope "../outside"')
+    async def test_8038218651858365147(self, resources):
+        await _assert_invalid_scope(resources, '../outside', False, 'keys')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject set for scope "../../outside"')
+    async def test_3427591708459643013(self, resources):
+        await _assert_invalid_scope(resources, '../../outside', False, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should throw on set without callback for scope "../../outside"')
+    async def test_5924817711543879789(self, resources):
+        await _assert_invalid_scope(resources, '../../outside', False, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject delete for scope "../../outside"')
+    async def test_1505253434444774270(self, resources):
+        await _assert_invalid_scope(resources, '../../outside', False, 'delete')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject get for scope "../../outside"')
+    async def test_2453927284229566048(self, resources):
+        await _assert_invalid_scope(resources, '../../outside', False, 'get')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject keys for scope "../../outside"')
+    async def test_2645941156285535910(self, resources):
+        await _assert_invalid_scope(resources, '../../outside', False, 'keys')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject set for scope "nodeX/../../outside"')
+    async def test_4069943277838182800(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX/../../outside', False, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should throw on set without callback for scope "nodeX/../../outside"')
+    async def test_223028658033337072(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX/../../outside', False, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject delete for scope "nodeX/../../outside"')
+    async def test_6105700671639242972(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX/../../outside', False, 'delete')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject get for scope "nodeX/../../outside"')
+    async def test_5241333658048570089(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX/../../outside', False, 'get')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject keys for scope "nodeX/../../outside"')
+    async def test_6106204642405804771(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX/../../outside', False, 'keys')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject set for scope "nodeX\\..\\..\\outside"')
+    async def test_4601221214927654166(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX\\..\\..\\outside', False, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should throw on set without callback for scope "nodeX\\..\\..\\outside"')
+    async def test_5784065455896720666(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX\\..\\..\\outside', False, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject delete for scope "nodeX\\..\\..\\outside"')
+    async def test_3424086488479770986(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX\\..\\..\\outside', False, 'delete')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject get for scope "nodeX\\..\\..\\outside"')
+    async def test_2077963365615683588(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX\\..\\..\\outside', False, 'get')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject keys for scope "nodeX\\..\\..\\outside"')
+    async def test_6447162416009453517(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX\\..\\..\\outside', False, 'keys')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject set for scope "nodeX:.."')
+    async def test_5851599233053722658(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:..', False, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should throw on set without callback for scope "nodeX:.."')
+    async def test_3701177182599540081(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:..', False, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject delete for scope "nodeX:.."')
+    async def test_6682137598035141953(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:..', False, 'delete')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject get for scope "nodeX:.."')
+    async def test_380420301289204564(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:..', False, 'get')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject keys for scope "nodeX:.."')
+    async def test_6677674207088027829(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:..', False, 'keys')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject set for scope "../outside:flowX"')
+    async def test_5028529579020305286(self, resources):
+        await _assert_invalid_scope(resources, '../outside:flowX', False, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should throw on set without callback for scope "../outside:flowX"')
+    async def test_6720245448754043571(self, resources):
+        await _assert_invalid_scope(resources, '../outside:flowX', False, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject delete for scope "../outside:flowX"')
+    async def test_157248145370580252(self, resources):
+        await _assert_invalid_scope(resources, '../outside:flowX', False, 'delete')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject get for scope "../outside:flowX"')
+    async def test_8544178264435735014(self, resources):
+        await _assert_invalid_scope(resources, '../outside:flowX', False, 'get')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject keys for scope "../outside:flowX"')
+    async def test_4391348668485227290(self, resources):
+        await _assert_invalid_scope(resources, '../outside:flowX', False, 'keys')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject set for scope "nodeX:../outside"')
+    async def test_2539102401168954723(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:../outside', False, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should throw on set without callback for scope "nodeX:../outside"')
+    async def test_7656869900195224253(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:../outside', False, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject delete for scope "nodeX:../outside"')
+    async def test_8518556579856208991(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:../outside', False, 'delete')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject get for scope "nodeX:../outside"')
+    async def test_3407837653076264037(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:../outside', False, 'get')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject keys for scope "nodeX:../outside"')
+    async def test_6713489576405405445(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:../outside', False, 'keys')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject set for scope "nodeX:../../outside"')
+    async def test_6273400727861270510(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:../../outside', False, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should throw on set without callback for scope "nodeX:../../outside"')
+    async def test_802349020361279453(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:../../outside', False, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject delete for scope "nodeX:../../outside"')
+    async def test_8730924850093498700(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:../../outside', False, 'delete')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject get for scope "nodeX:../../outside"')
+    async def test_7435441915566690946(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:../../outside', False, 'get')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject keys for scope "nodeX:../../outside"')
+    async def test_7008282193209412636(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:../../outside', False, 'keys')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject set for scope "nodeX:"')
+    async def test_5321294915747083182(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:', False, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should throw on set without callback for scope "nodeX:"')
+    async def test_1488307036852744905(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:', False, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject delete for scope "nodeX:"')
+    async def test_4908846661983728073(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:', False, 'delete')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject get for scope "nodeX:"')
+    async def test_2791589267681337579(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:', False, 'get')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject keys for scope "nodeX:"')
+    async def test_7192822880273620553(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:', False, 'keys')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject set for scope ":flowX"')
+    async def test_3121740351705795550(self, resources):
+        await _assert_invalid_scope(resources, ':flowX', False, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should throw on set without callback for scope ":flowX"')
+    async def test_6842343533831094112(self, resources):
+        await _assert_invalid_scope(resources, ':flowX', False, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject delete for scope ":flowX"')
+    async def test_3340917776265483626(self, resources):
+        await _assert_invalid_scope(resources, ':flowX', False, 'delete')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject get for scope ":flowX"')
+    async def test_2359133866498749687(self, resources):
+        await _assert_invalid_scope(resources, ':flowX', False, 'get')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject keys for scope ":flowX"')
+    async def test_159683671384513667(self, resources):
+        await _assert_invalid_scope(resources, ':flowX', False, 'keys')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject set for scope "nodeX:."')
+    async def test_7431516403285475868(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:.', False, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should throw on set without callback for scope "nodeX:."')
+    async def test_7088262680431271486(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:.', False, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject delete for scope "nodeX:."')
+    async def test_7690222196969586498(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:.', False, 'delete')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject get for scope "nodeX:."')
+    async def test_8905545783813889535(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:.', False, 'get')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject keys for scope "nodeX:."')
+    async def test_5893618455564290543(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:.', False, 'keys')
+@pytest.mark.describe('localfilesystem')
+@pytest.mark.describe('#path traversal with cache')
+class TestPathTraversalWithCache:
+    pass
+
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject set for scope ".."')
+    async def test_4062495817416068652(self, resources):
+        await _assert_invalid_scope(resources, '..', True, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should throw on set without callback for scope ".."')
+    async def test_5910134814200996929(self, resources):
+        await _assert_invalid_scope(resources, '..', True, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject delete for scope ".."')
+    async def test_5925258525603957696(self, resources):
+        await _assert_invalid_scope(resources, '..', True, 'delete')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject set for scope "../outside"')
+    async def test_6303857285885052345(self, resources):
+        await _assert_invalid_scope(resources, '../outside', True, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should throw on set without callback for scope "../outside"')
+    async def test_1929476855032148511(self, resources):
+        await _assert_invalid_scope(resources, '../outside', True, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject delete for scope "../outside"')
+    async def test_2497222072442280098(self, resources):
+        await _assert_invalid_scope(resources, '../outside', True, 'delete')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject set for scope "../../outside"')
+    async def test_1401118015137322113(self, resources):
+        await _assert_invalid_scope(resources, '../../outside', True, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should throw on set without callback for scope "../../outside"')
+    async def test_7693216638568706701(self, resources):
+        await _assert_invalid_scope(resources, '../../outside', True, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject delete for scope "../../outside"')
+    async def test_712066130593117429(self, resources):
+        await _assert_invalid_scope(resources, '../../outside', True, 'delete')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject set for scope "nodeX/../../outside"')
+    async def test_1852623712800291101(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX/../../outside', True, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should throw on set without callback for scope "nodeX/../../outside"')
+    async def test_4605681065563628054(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX/../../outside', True, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject delete for scope "nodeX/../../outside"')
+    async def test_1276990948042277846(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX/../../outside', True, 'delete')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject set for scope "nodeX\\..\\..\\outside"')
+    async def test_2383901649889762467(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX\\..\\..\\outside', True, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should throw on set without callback for scope "nodeX\\..\\..\\outside"')
+    async def test_3566745890858828967(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX\\..\\..\\outside', True, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject delete for scope "nodeX\\..\\..\\outside"')
+    async def test_5605124306426247415(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX\\..\\..\\outside', True, 'delete')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject set for scope "nodeX:.."')
+    async def test_3375467873527610596(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:..', True, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should throw on set without callback for scope "nodeX:.."')
+    async def test_1483857617561648382(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:..', True, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject delete for scope "nodeX:.."')
+    async def test_1853427874438176827(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:..', True, 'delete')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject set for scope "../outside:flowX"')
+    async def test_5041357354646436760(self, resources):
+        await _assert_invalid_scope(resources, '../outside:flowX', True, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should throw on set without callback for scope "../outside:flowX"')
+    async def test_3349641484912698475(self, resources):
+        await _assert_invalid_scope(resources, '../outside:flowX', True, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject delete for scope "../outside:flowX"')
+    async def test_1488075996778532997(self, resources):
+        await _assert_invalid_scope(resources, '../outside:flowX', True, 'delete')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject set for scope "nodeX:../outside"')
+    async def test_3869930252576907468(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:../outside', True, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should throw on set without callback for scope "nodeX:../outside"')
+    async def test_5060688939122006490(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:../outside', True, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject delete for scope "nodeX:../outside"')
+    async def test_141699439813399421(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:../outside', True, 'delete')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject set for scope "nodeX:../../outside"')
+    async def test_2946276239266947852(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:../../outside', True, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should throw on set without callback for scope "nodeX:../../outside"')
+    async def test_3019668585399171152(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:../../outside', True, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject delete for scope "nodeX:../../outside"')
+    async def test_3902215126496533574(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:../../outside', True, 'delete')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject set for scope "nodeX:"')
+    async def test_5177554395116754033(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:', True, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should throw on set without callback for scope "nodeX:"')
+    async def test_9010542274011092310(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:', True, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject delete for scope "nodeX:"')
+    async def test_8458384041845074346(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:', True, 'delete')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject set for scope ":flowX"')
+    async def test_1706969371891169576(self, resources):
+        await _assert_invalid_scope(resources, ':flowX', True, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should throw on set without callback for scope ":flowX"')
+    async def test_2013633810234128986(self, resources):
+        await _assert_invalid_scope(resources, ':flowX', True, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject delete for scope ":flowX"')
+    async def test_1123598211227591927(self, resources):
+        await _assert_invalid_scope(resources, ':flowX', True, 'delete')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject set for scope "nodeX:."')
+    async def test_8762344254693428613(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:.', True, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should throw on set without callback for scope "nodeX:."')
+    async def test_5686951842595906212(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:.', True, 'set')
+
+    @pytest.mark.asyncio
+    @pytest.mark.it('should reject delete for scope "nodeX:."')
+    async def test_2018692646287212580(self, resources):
+        await _assert_invalid_scope(resources, 'nodeX:.', True, 'delete')
 

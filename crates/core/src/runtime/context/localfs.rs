@@ -148,6 +148,10 @@ fn storage_file(storage_base_dir: &Path, scope: &str) -> crate::Result<PathBuf> 
     Ok(PathBuf::from(path))
 }
 
+fn validate_scope(scope: &str) -> crate::Result<()> {
+    storage_path(Path::new("."), scope).map(|_| ())
+}
+
 /// Read a scope straight from disk.
 ///
 /// `Ok(None)` means "no value stored", which is what Node-RED reports as `undefined` for both a
@@ -416,6 +420,7 @@ impl ContextStore for LocalFileSystemContextStore {
     }
 
     async fn get_one(&self, scope: &str, path: &[PropexSegment]) -> Result<Variant> {
+        validate_scope(scope)?;
         if let Some(cache) = &self.inner.cache {
             return cache.get_one(scope, path).await;
         }
@@ -426,6 +431,7 @@ impl ContextStore for LocalFileSystemContextStore {
     }
 
     async fn get_many(&self, scope: &str, keys: &[&str]) -> Result<Vec<Variant>> {
+        validate_scope(scope)?;
         let mut paths = Vec::with_capacity(keys.len());
         for key in keys {
             paths.push(propex::parse(key)?);
@@ -454,6 +460,7 @@ impl ContextStore for LocalFileSystemContextStore {
     }
 
     async fn get_keys(&self, scope: &str) -> Result<Vec<String>> {
+        validate_scope(scope)?;
         if let Some(cache) = &self.inner.cache {
             return cache.get_keys(scope).await;
         }
@@ -465,6 +472,7 @@ impl ContextStore for LocalFileSystemContextStore {
     }
 
     async fn set_one(&self, scope: &str, path: &[PropexSegment], value: Variant) -> Result<()> {
+        validate_scope(scope)?;
         if let Some(cache) = &self.inner.cache {
             cache.set_one(scope, path, value).await?;
             self.inner.mark_pending(scope).await;
@@ -474,6 +482,7 @@ impl ContextStore for LocalFileSystemContextStore {
     }
 
     async fn set_many(&self, scope: &str, pairs: Vec<(String, Variant)>) -> Result<()> {
+        validate_scope(scope)?;
         // Parse every key before writing anything: Node-RED reports a bad key in the list without
         // leaving the earlier ones behind. `propex::parse` borrows the key, so the owned keys have
         // to outlive the paths parsed from them.
@@ -504,6 +513,7 @@ impl ContextStore for LocalFileSystemContextStore {
     }
 
     async fn remove_one(&self, scope: &str, path: &[PropexSegment]) -> Result<Variant> {
+        validate_scope(scope)?;
         if let Some(cache) = &self.inner.cache {
             let removed = cache.remove_one(scope, path).await?;
             self.inner.mark_pending(scope).await;
@@ -519,6 +529,7 @@ impl ContextStore for LocalFileSystemContextStore {
     }
 
     async fn delete(&self, scope: &str) -> Result<()> {
+        validate_scope(scope)?;
         self.inner.pending_writes.lock().await.remove(scope);
         if let Some(cache) = &self.inner.cache {
             cache.delete(scope).await?;
